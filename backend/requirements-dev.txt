@@ -1,0 +1,7 @@
+# Development and testing dependencies (includes runtime dependencies).
+-r requirements.txt
+pytest          # test runner
+pytest-cov      # coverage reports
+httpx           # required by FastAPI's TestClient
+ruff            # linting + formatting
+# Added later (Step 14): locust (load testing), pytest-playwright (browser tests)

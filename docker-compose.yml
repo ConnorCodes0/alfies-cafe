@@ -1,0 +1,16 @@
+# Optional: runs PostgreSQL locally in Docker.  Start with: docker compose up -d
+# Development-only credentials - never reuse in production.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: alfies
+      POSTGRES_PASSWORD: alfies_dev_password
+      POSTGRES_DB: alfies_cafe
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
