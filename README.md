@@ -23,7 +23,7 @@ docs/               decision log, AI usage log, test reports
 Backend (run from `backend/`):
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv                 # Windows. macOS/Linux: python3.12 -m venv .venv
 # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env        # Windows: copy .env.example .env

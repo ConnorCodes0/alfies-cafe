@@ -17,7 +17,7 @@ The backend is built first (phases 1–5) because the UI design section of the s
 - [x] Node.js upgraded to fix the React/Vite install error
 - [x] Choose the Python web framework (FastAPI / Flask / Django) and scaffold `backend/`
 - [x] Add `.env.example`, `.gitignore`, ruff and pytest config
-- [ ] Confirm the commands in `CLAUDE.md` match the repo
+- [x] Confirm the commands in `CLAUDE.md` match the repo
 - [x] Lay out `backend/` packages to match the architecture diagram (`diagrams/05`): `api/` (presentation), `services/` (qr_table, menu, basket_checkout, orders, auth), `data/` (data access)
 - [x] Mermaid design sources added to `docs/diagrams/`
 

@@ -50,7 +50,7 @@ docker compose up -d --wait             # start dev (port 5432) and test (port 5
 docker compose down                     # stop
 
 # Backend setup (from backend/, once)
-python -m venv .venv
+py -3.12 -m venv .venv                 # Windows. macOS/Linux: python3.12 -m venv .venv
 .venv\Scripts\Activate.ps1              # PowerShell. macOS/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env                    # then set SECRET_KEY
