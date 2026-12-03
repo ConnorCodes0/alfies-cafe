@@ -1,0 +1,40 @@
+flowchart TB
+    Customer[Customer]
+    Manager[Cafe Manager]
+    subgraph Client["Client Devices / Browser"]
+      CustomerUI["Customer Web Interface: Menu, Details, Basket, Checkout"]
+      AdminUI["Protected Admin Interface"]
+    end
+    subgraph Server["Web Application Server - Client/Server Architecture"]
+      Presentation["Presentation Layer"]
+      subgraph Business["Application / Business Logic Layer"]
+        QR["QR Code and Table Identification"]
+        MenuService["Menu Management and Search"]
+        BasketService["Basket and Checkout"]
+        AuthService["Authentication and Authorisation"]
+        OrderService["Order Management"]
+      end
+      DataAccess["Data Access Layer"]
+    end
+    Database[("Database: Menu, Tables, Sessions, Baskets, Orders, Payments, Managers")]
+    subgraph External["External Systems"]
+      Payment["Secure Online Payment Provider"]
+      POS["Existing Cafe POS System"]
+    end
+    Customer --> CustomerUI
+    Manager --> AdminUI
+    CustomerUI <--> Presentation
+    AdminUI <--> Presentation
+    Presentation <--> QR
+    Presentation <--> MenuService
+    Presentation <--> BasketService
+    Presentation <--> AuthService
+    Presentation <--> OrderService
+    QR <--> DataAccess
+    MenuService <--> DataAccess
+    BasketService <--> DataAccess
+    AuthService <--> DataAccess
+    OrderService <--> DataAccess
+    DataAccess <--> Database
+    OrderService <--> Payment
+    OrderService <--> POS

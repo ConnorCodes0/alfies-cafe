@@ -9,10 +9,10 @@ backend/            Python / FastAPI API
   app/api/            routes (presentation-facing)
   app/services/       business layer: table, menu, basket, order, auth
   app/integrations/   payment (Stripe) and POS adapters
-  app/repositories/   data access layer
+  app/data/           data access layer: database session, repositories
   app/models/         SQLAlchemy entities (ERD)
   app/schemas/        request/response validation
-  app/core/           configuration, security, database session
+  app/core/           configuration, security
   tests/              unit + integration tests
 frontend/           TypeScript / React (Vite)
 docs/               decision log, AI usage log, test reports
@@ -39,4 +39,4 @@ npm install
 npm run dev                         # http://localhost:5173
 ```
 
-Optional PostgreSQL: `docker compose up -d` from the repo root, then switch `DATABASE_URL` in `backend/.env`.
+PostgreSQL (development and test databases): `docker compose up -d --wait` from the repo root. Start it before the backend or the tests.

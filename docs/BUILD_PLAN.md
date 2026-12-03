@@ -1,0 +1,212 @@
+# Build Plan — Alfie's Café Menu & Ordering System
+
+Phased plan derived from `stage-one-design-spec.md` (design), `stage-two-implementation-report.md` (implementation so far) and the Mermaid diagrams in `diagrams/`. Where they differ, the Mermaid diagrams win.
+Edit freely: tick boxes as you go, re-order tasks, add notes under each phase.
+
+**Status key:** `[ ]` to do · `[x]` done · `[~]` in progress · `[-]` dropped
+
+The backend is built first (phases 1–5) because the UI design section of the spec isn't finished yet. Phase 6 unblocks the frontend.
+
+---
+
+## Phase 0 — Environment setup ✅
+
+- [x] GitHub repo created and cloned in VS Code
+- [x] React (Vite) frontend scaffolded and running
+- [x] Postgres running in Docker, DB connection working
+- [x] Node.js upgraded to fix the React/Vite install error
+- [x] Choose the Python web framework (FastAPI / Flask / Django) and scaffold `backend/`
+- [x] Add `.env.example`, `.gitignore`, ruff and pytest config
+- [ ] Confirm the commands in `CLAUDE.md` match the repo
+- [x] Lay out `backend/` packages to match the architecture diagram (`diagrams/05`): `api/` (presentation), `services/` (qr_table, menu, basket_checkout, orders, auth), `data/` (data access)
+- [x] Mermaid design sources added to `docs/diagrams/`
+
+**Done when:** `docker compose up`, the backend dev server and `npm run dev` all start cleanly, and an empty `pytest` run passes.
+
+---
+
+## Phase 1 — Data layer
+
+Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams/06`).
+
+- [ ] Set up the migrations tool (e.g. Alembic)
+- [ ] Create tables: `menu`, `menu_item`, `cafe_table`, `customer_session`, `basket`, `basket_item`, `customer_order`, `order_item`, `manager`, `payment`
+- [ ] Add constraints from the data dictionary (price ≥ 0, quantity > 0, rating 1–5, unique `qr_reference`, unique basket per session)
+- [ ] Decide `category` values (see Open question 1) and enforce them with a CHECK constraint or enum
+- [ ] Define `payment_status` / `payment.status` values (Open question 3). The diagrams imply at least `pending`, `approved`, `declined` and `unresolved`
+- [ ] One order → many `payment` rows (ERD `||--o{`), so a declined payment followed by a retry keeps both records
+- [ ] Add a POS delivery status to `customer_order` (e.g. `pos_status`: `pending` / `sent` / `confirmed` / `failed`). `diagrams/03` and `08` need it, but it's not in the ERD yet (Open question 10)
+- [ ] Resolve the `MANAGER ||--o{ MENU` relationship, which has no FK column (Open question 11)
+- [ ] Add a ratings table if ratings stay in scope (Open question 4)
+- [ ] Seed script: one menu, sample items in each category (some unavailable), ~10 tables with QR references, one manager account
+- [ ] Data-access layer (repositories) with tests against a test database
+
+**Done when:** migrations run up and down cleanly, the seed loads, and repository tests pass.
+
+---
+
+## Phase 2 — Customer core: table, menu, basket
+
+Covers: FR1–FR8, FR10–FR13 · UC-1 to UC-8 · `diagrams/07` (QR + basket) and the top half of `diagrams/03`.
+
+- [ ] `GET /t/{qr_reference}` → validates the reference, creates a `CustomerSession` and returns the session ID and table (FR1, FR2)
+- [ ] Invalid/unknown QR reference → "invalid QR" message, no session created (`diagrams/03`, `07`)
+- [ ] `GET /menu` → items grouped by category, including availability (FR3)
+- [ ] `GET /menu/items/{id}` → name, image, description, price, average rating (FR4, FR5)
+- [ ] Search by name/keyword and filter by category (FR7). An empty result returns a friendly message (FR8)
+- [ ] Basket: add item, remove item, update quantity (FR10, FR11)
+- [ ] Reject adding unavailable items (FR6)
+- [ ] Basket response shows name, unit price, quantity and subtotal per line, plus the total (FR12, FR13). Calculated server-side with `Decimal`
+- [ ] Basket persists per session so a lost connection doesn't lose progress (client Q14, NFR9)
+- [ ] (Could) popular/recommended items (FR9)
+
+**Done when:** every listed FR has at least one passing pytest named after it.
+
+---
+
+## Phase 3 — Admin authentication & menu management
+
+Covers: FR18, FR19 · NFR7 · UC-11 to UC-14 · `diagrams/04` and `09`.
+
+- [ ] Manager login with hashed credentials, plus session/token handling
+- [ ] Auth guard on every admin route, with tests showing unauthenticated requests are rejected
+- [ ] Two checks, as in `diagrams/09`: authenticate at login, then check permission for each action (a logged-in manager without permission gets 403)
+- [ ] Add menu item (with image upload or URL)
+- [ ] Update menu item, including price
+- [ ] Disable/enable item without deleting it (client Q11)
+- [ ] Delete item, with a confirmation step required (FR19)
+- [ ] Decide what happens to past orders that reference a deleted item. The diagrams say "permanently remove", but `order_item.item_id` is a FK, so a hard delete breaks order history (Open question 12)
+- [ ] Update an existing item/price. This is a manager need, but it's missing from `diagrams/02`, `04` and `09` (Open question 13)
+- [ ] Basic login rate limiting / lockout
+
+**Done when:** a manager can do full menu CRUD + disable, and all admin endpoints return 401/403 without valid auth.
+
+---
+
+## Phase 4 — Checkout & payment
+
+Covers: FR14–FR17 · NFR8, NFR9 · UC-9, UC-10 · `diagrams/08` (checkout/payment/POS) and the bottom half of `diagrams/03`.
+
+- [ ] Checkout summary endpoint: items, quantities, prices, final total (FR15)
+- [ ] Block checkout on an empty basket (FR14)
+- [ ] Customer details: name and email required, phone optional (client Q1)
+- [ ] Notes field for allergens/dietary requests (FR16)
+- [ ] Before payment, check again that the basket isn't empty and every item is still available. If not, explain why and return the customer to the basket (`diagrams/03`)
+- [ ] `Order.createOrder(basket)`: create the order and its order items from the basket, snapshotting unit prices
+- [ ] Stripe integration in test mode via hosted checkout / Payment Element; no card data touches our server (FR17, NFR8)
+- [ ] Payment webhook → update `payment` and order status. Handle duplicate webhooks idempotently
+- [ ] Payment declined → user sees an error, basket is kept, and they can retry (new `payment` row)
+- [ ] Payment status unknown/timeout → check the status with the provider. If it's approved, carry on as paid. If it's still unknown, mark it `unresolved` for reconciliation and **don't charge again automatically** (`diagrams/08`)
+- [ ] Use idempotency keys on provider calls so retries can't double-charge
+- [ ] Confirmation screen showing the order number and total (client Q9)
+- [ ] "Payment succeeded, POS processing pending" screen for when the POS doesn't confirm (`diagrams/08`)
+- [ ] Decide on PayPal / Apple Pay / Google Pay (Open question 2)
+
+**Done when:** a test-mode payment creates a paid order, a failed payment leaves the basket intact, and webhook tests pass.
+
+---
+
+## Phase 5 — POS integration & notifications
+
+Covers: FR20 · UC-15 · client Q9, Q12 · `diagrams/08`.
+
+- [ ] Find out the café's POS system and its API (Open question 5)
+- [ ] `POSService` interface + a fake/stub implementation for development and tests
+- [ ] Send only **paid** orders to the POS, including the table number and notes
+- [ ] Wait for the POS to acknowledge each order. On error/timeout, keep the paid order, set `pos_status = failed/pending` and flag it for staff (`diagrams/03`, `08`)
+- [ ] Background retry for undelivered orders, so they aren't lost (NFR9)
+- [ ] Reconciliation job/report for `unresolved` payments and undelivered POS orders
+- [ ] Real POS adapter once the API is known
+- [ ] Confirmation email with a digital receipt, sent once the POS confirms the order (client Q9, `diagrams/03`, `08`). Pick the email provider (Open question 6)
+
+**Done when:** a paid order shows up in the POS (or stub) with the table number, and a POS outage doesn't lose the order.
+
+---
+
+## Phase 6 — UI design (blocking the frontend)
+
+The spec's "User Interface Design" section is empty. Finish it before Phase 7.
+
+- [ ] Wireframes for: menu (with categories + search), item detail, basket, checkout, confirmation, rating
+- [ ] Wireframes for admin: login, item list, add/edit form, delete confirmation
+- [ ] Mobile-first layout plus tablet/desktop breakpoints (NFR6, NFR10)
+- [ ] Clear "unavailable" styling (client Q5)
+- [ ] Add the designs to `docs/stage-one-design-spec.md` (or a new `docs/ui-design.md`)
+
+---
+
+## Phase 7 — Customer frontend
+
+Covers: NFR3–NFR6, NFR10, NFR11.
+
+- [ ] Routing: `/t/:qrRef` → menu → item → basket → checkout → confirmation
+- [ ] Typed API client (types generated from or matching backend schemas)
+- [ ] Menu page with category filter, search and empty-state message
+- [ ] Item detail with a 1–5 star rating display
+- [ ] Basket with live quantity updates and totals (no page refresh)
+- [ ] Checkout form + notes + Stripe payment element
+- [ ] Session restored after a reload or lost connection
+- [ ] Rate items after ordering (if kept in scope)
+- [ ] Component tests for basket and checkout
+
+---
+
+## Phase 8 — Admin frontend
+
+- [ ] Login page
+- [ ] Menu item table with enable/disable toggles
+- [ ] Add/edit item form with validation
+- [ ] Delete with a confirmation dialog
+- [ ] Logout / session expiry
+
+---
+
+## Phase 9 — Non-functional testing & hardening
+
+- [ ] Load test with 50 concurrent sessions browsing, editing baskets and checking out (NFR1, NFR2), using e.g. Locust or k6
+- [ ] Menu loads in < 3 s on throttled mobile (NFR3)
+- [ ] Add-to-basket < 1 s for 95% of requests (NFR4)
+- [ ] Cross-browser check: Chrome, Safari, Edge, Firefox (NFR11)
+- [ ] Responsive check: phone, tablet, desktop (NFR10)
+- [ ] Usability check: a first-time user orders without help (NFR5)
+- [ ] GDPR review: privacy notice, data retention, minimal logging (NFR12)
+- [ ] Security pass: admin auth, input validation, secrets, HTTPS
+
+---
+
+## Phase 10 — Deployment & report
+
+- [ ] Choose hosting for the frontend, backend and Postgres
+- [ ] Production environment variables + Stripe live keys (only after testing is complete)
+- [ ] Generate printable QR codes per table
+- [ ] Complete the stage two report sections: AI-Assistance, Critical Evaluation, Testing, Requirements Verification, Reflection, Conclusion, References
+- [ ] Requirements verification table: each FR/NFR → test(s) → pass/fail
+- [ ] Check `docs/diagrams/` still matches the final code. Re-export the figures for the report from the `.mmd` files
+
+---
+
+## Open questions
+
+Found while reading the design. Resolve these with the client or the team and record the decision here.
+
+| # | Question | Where it came from | Decision |
+|---|----------|--------------------|----------|
+| 1 | The client listed 6 categories (Breakfast, Lunch, Light bites, Drinks, Cakes & Pastries, Merchandise). The data dictionary has 3 (Food/Drink/Merchandise). Which goes in the DB and the UI? | Client Q3 vs Table 9; stage two notes it as a design choice | |
+| 2 | The client wants card, PayPal, Apple Pay and Google Pay. FR17 only commits to card. Which are in scope? | Client Q8 vs FR17 | |
+| 3 | What are the allowed values for `payment_status` / `payment.status`? Suggested: `pending`, `approved`, `declined`, `unresolved` | Table 9 (TBD), `diagrams/08` | |
+| 4 | Ratings are a project objective, but there's no ratings table and no FR. How are ratings stored and limited (one per order item?) | Objectives vs Tables 3 and 9 | |
+| 5 | Which POS system does the café use, and does it have an API? | Client Q12, FR20 | |
+| 6 | Which email provider for the receipt email? (Now in `diagrams/03` and `08`, so it's in scope) | Client Q9 | |
+| 7 | Can employees amend/cancel orders through the POS only, or does our system need to receive those updates back? | Employee user needs | |
+| 8 | Python web framework: FastAPI, Flask or Django? | Stage two (not specified) | **FastAPI** (decision D1 in `docs/decision-log.md`) |
+| 9 | Customer name/email are collected, but `customer_order` has no columns for them. Add them, or store them on the session? The receipt email needs the address | Client Q1 vs Table 9 / `diagrams/10` | |
+| 10 | Where is POS delivery status stored? `diagrams/03` and `08` need a pending/failed state, but the ERD has no column for it | `diagrams/08` vs `diagrams/10` | |
+| 11 | `MANAGER ||--o{ MENU` "manages": add `manager_id` FK to `menu`, or drop the relationship? (Only one café and one menu) | `diagrams/10` | |
+| 12 | The diagrams say "permanently remove" a menu item, but past `order_item`s reference it. Hard delete (with `ON DELETE` rules) or soft delete (`is_deleted`)? | `diagrams/02`, `04`, `09` vs `diagrams/10` | |
+| 13 | Updating an existing item/price is a manager need, but no admin diagram includes it. Add an "Edit item" branch? | Manager user needs vs `diagrams/04`, `09` | |
+
+---
+
+## Notes
+
+_Add your own notes, decisions and blockers here._

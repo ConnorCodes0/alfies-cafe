@@ -1,0 +1,48 @@
+sequenceDiagram
+    actor Manager
+    participant UI as Admin Web Interface
+    participant Auth as Authentication and Authorisation Service
+    participant Menu
+    participant Item as MenuItem
+    Manager->>UI: Request admin access
+    UI->>Auth: Authenticate credentials and authorise manager
+    Auth-->>UI: Access result
+    alt Access denied
+      UI-->>Manager: Display access denied
+    else Access granted
+      UI-->>Manager: Display administration dashboard
+      Manager->>UI: Select menu-management action
+      UI->>Auth: Verify permission for selected action
+      Auth-->>UI: Permission result
+      alt Not authorised
+        UI-->>Manager: Deny requested action
+      else Authorised
+        alt Add menu item
+          Manager->>UI: Submit new item details
+          UI->>Menu: addItem(item)
+          Menu-->>UI: Item added
+          UI-->>Manager: Display success
+        else Permanently remove menu item
+          Manager->>UI: Select item to delete
+          UI-->>Manager: Request deletion confirmation
+          alt Manager confirms deletion
+            Manager->>UI: Confirm permanent deletion
+            UI->>Menu: removeItem(itemID)
+            Menu->>Item: Remove item
+            Item-->>Menu: Item removed
+            Menu-->>UI: Deletion confirmed
+            UI-->>Manager: Display deletion success
+          else Manager cancels deletion
+            Manager->>UI: Cancel deletion
+            UI-->>Manager: Return to menu management
+          end
+        else Disable menu item
+          Manager->>UI: Select item to disable
+          UI->>Menu: disableItem(itemID)
+          Menu->>Item: setAvailability(false)
+          Item-->>Menu: Availability updated
+          Menu-->>UI: Item disabled
+          UI-->>Manager: Display updated menu
+        end
+      end
+    end

@@ -1,0 +1,98 @@
+classDiagram
+    class Menu {
+      -int menuID
+      -List~MenuItem~ items
+      +getItems() List~MenuItem~
+      +searchItems(keyword) List~MenuItem~
+      +addItem(item) void
+      +removeItem(itemID) void
+      +disableItem(itemID) void
+    }
+    class MenuItem {
+      -int itemID
+      -String name
+      -String description
+      -decimal price
+      -String image
+      -float averageRating
+      -String category
+      -bool available
+      +getDetails() String
+      +getPrice() decimal
+      +isAvailable() bool
+      +setAvailability(status) void
+    }
+    class Basket {
+      -int basketID
+      -List~BasketItem~ items
+      -decimal total
+      +addItem(item, quantity) void
+      +removeItem(itemID) void
+      +updateQuantity(itemID, quantity) void
+      +calculateTotal() decimal
+      +isEmpty() bool
+      +getItems() List~BasketItem~
+    }
+    class BasketItem {
+      -int quantity
+      -decimal unitPrice
+      +updateQuantity(quantity) void
+      +calculateSubtotal() decimal
+    }
+    class Table {
+      -int tableID
+      -String tableReference
+      +getTableReference() String
+      +validateReference(reference) bool
+    }
+    class CustomerSession {
+      -String sessionID
+      -String tableReference
+      +startSession(reference) void
+      +getTable() Table
+      +getBasket() Basket
+    }
+    class Order {
+      -int orderID
+      -decimal total
+      -String notes
+      -String paymentStatus
+      +createOrder(basket) void
+      +addNotes(notes) void
+      +getTotal() decimal
+      +updatePaymentStatus(status) void
+      +isPaid() bool
+    }
+    class OrderItem {
+      -int quantity
+      -decimal unitPrice
+      +calculateSubtotal() decimal
+    }
+    class Manager {
+      -int managerID
+      -String role
+      +authenticate() bool
+      +isAuthorised() bool
+      +addMenuItem(item) void
+      +removeMenuItem(itemID) void
+      +disableMenuItem(itemID) void
+    }
+    class PaymentService {
+      +processPayment(order) void
+      +handlePaymentResult(result) void
+    }
+    class POSService {
+      +submitPaidOrder(order) void
+    }
+    Menu "1" o-- "0..*" MenuItem : contains
+    CustomerSession "1" --> "1" Table : identifies
+    CustomerSession "1" *-- "1" Basket : owns
+    Basket "1" *-- "0..*" BasketItem : contains
+    BasketItem "*" --> "1" MenuItem : references
+    CustomerSession "1" --> "0..*" Order : places
+    Order "1" *-- "1..*" OrderItem : contains
+    OrderItem "*" --> "1" MenuItem : references
+    Order "1" --> "1" Table : assigned to
+    PaymentService ..> Order : processes payment
+    POSService ..> Order : submits paid order
+    Manager "1" --> "1" Menu : manages

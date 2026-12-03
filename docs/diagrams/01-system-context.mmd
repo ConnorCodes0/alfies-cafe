@@ -1,0 +1,16 @@
+flowchart LR
+    Customer[Customer]
+    Manager[Cafe Manager]
+    App["Alfie's Cafe Web Ordering System"]
+    POS["Existing Cafe POS System"]
+    Pay["Secure Online Payment Provider"]
+    Customer -->|"QR scan and table reference"| App
+    App -->|"Menu, item details and availability"| Customer
+    Customer -->|"Search, basket changes and checkout"| App
+    App -->|"Order confirmation and receipt details"| Customer
+    Manager -->|"Credentials and menu actions"| App
+    App -->|"Authentication result and admin interface"| Manager
+    App -->|"Secure payment request"| Pay
+    Pay -->|"Payment result and transaction reference"| App
+    App -->|"Paid order details"| POS
+    POS -->|"Order receipt / processing status"| App

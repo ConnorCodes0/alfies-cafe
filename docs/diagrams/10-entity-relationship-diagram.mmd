@@ -1,0 +1,78 @@
+erDiagram
+    CAFE_TABLE ||--o{ CUSTOMER_SESSION : identifies
+    CAFE_TABLE ||--o{ CUSTOMER_ORDER : assigned_to
+    CUSTOMER_SESSION ||--|| BASKET : owns
+    CUSTOMER_SESSION ||--o{ CUSTOMER_ORDER : creates
+    BASKET ||--o{ BASKET_ITEM : contains
+    MENU ||--o{ MENU_ITEM : contains
+    MENU_ITEM ||--o{ BASKET_ITEM : referenced_by
+    CUSTOMER_ORDER ||--|{ ORDER_ITEM : contains
+    MENU_ITEM ||--o{ ORDER_ITEM : referenced_by
+    CUSTOMER_ORDER ||--o{ PAYMENT : has
+    MANAGER ||--o{ MENU : manages
+    CAFE_TABLE {
+      int table_id PK
+      varchar qr_reference UK
+    }
+    CUSTOMER_SESSION {
+      varchar session_id PK
+      int table_id FK
+      datetime started_at
+    }
+    MENU {
+      int menu_id PK
+      varchar menu_name
+    }
+    MENU_ITEM {
+      int item_id PK
+      int menu_id FK
+      varchar name
+      text description
+      decimal price
+      varchar image_url
+      decimal average_rating
+      varchar category
+      boolean is_available
+    }
+    BASKET {
+      int basket_id PK
+      varchar session_id FK
+      decimal total
+    }
+    BASKET_ITEM {
+      int basket_item_id PK
+      int basket_id FK
+      int item_id FK
+      int quantity
+      decimal unit_price
+    }
+    CUSTOMER_ORDER {
+      int order_id PK
+      varchar session_id FK
+      int table_id FK
+      decimal total
+      text notes
+      varchar payment_status
+      datetime created_at
+    }
+    ORDER_ITEM {
+      int order_item_id PK
+      int order_id FK
+      int item_id FK
+      int quantity
+      decimal unit_price
+    }
+    MANAGER {
+      int manager_id PK
+      varchar username UK
+      varchar credential_hash
+      varchar role
+    }
+    PAYMENT {
+      int payment_id PK
+      int order_id FK
+      decimal amount
+      varchar status
+      varchar provider_reference
+      datetime created_at
+    }

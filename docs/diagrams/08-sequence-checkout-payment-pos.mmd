@@ -1,0 +1,56 @@
+sequenceDiagram
+    actor Customer
+    participant UI as Web Interface
+    participant Basket
+    participant Order
+    participant Payment as PaymentService
+    participant Provider as Payment Provider
+    participant POSService
+    participant POS as Cafe POS
+    Customer->>UI: Select checkout
+    UI->>Basket: isEmpty()
+    Basket-->>UI: Empty / non-empty
+    alt Basket is empty
+      UI-->>Customer: Prevent checkout and display message
+    else Basket contains items
+      UI->>Basket: getItems() and calculateTotal()
+      Basket-->>UI: Items and final total
+      UI-->>Customer: Display order summary and notes field
+      Customer->>UI: Enter notes and confirm order
+      UI->>Order: Create order from basket and notes
+      Order-->>UI: Order summary
+      UI->>Payment: processPayment(order)
+      Payment->>Provider: Submit secure card payment
+      Provider-->>Payment: Transaction result
+      alt Payment approved
+        Payment->>Order: Record paid status
+        Payment->>POSService: submitPaidOrder(order)
+        POSService->>POS: Submit paid order
+        alt POS acknowledges receipt
+          POS-->>POSService: Order received
+          POSService-->>UI: POS receipt confirmed
+          UI-->>Customer: Show order number and total, send receipt email
+        else POS unavailable or timeout
+          POS-->>POSService: Error / no acknowledgement
+          POSService-->>UI: POS delivery pending
+          UI-->>Customer: Payment confirmed, POS processing pending
+        end
+      else Payment declined
+        Payment-->>UI: Payment failed
+        UI-->>Customer: Display payment failure
+      else Payment status unknown
+        Payment->>Provider: Verify transaction status
+        Provider-->>Payment: Verified status or unresolved
+        alt Verified approved
+          Payment->>Order: Record paid status
+          Payment->>POSService: Submit paid order
+          POSService->>POS: Submit paid order
+          POS-->>POSService: Receipt status
+          POSService-->>UI: POS delivery status
+          UI-->>Customer: Display order status
+        else Declined or unresolved
+          Payment-->>UI: Declined / unresolved status
+          UI-->>Customer: Display status, avoid automatic duplicate payment
+        end
+      end
+    end

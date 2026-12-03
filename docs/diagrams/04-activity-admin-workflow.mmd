@@ -1,0 +1,20 @@
+flowchart TD
+    Start((Start)) --> Open["Manager opens protected administration interface"]
+    Open --> Credentials["Manager enters credentials"]
+    Credentials --> Auth["Authenticate manager and check authorisation"]
+    Auth --> Authorised{"Authenticated and authorised?"}
+    Authorised -->|No| Deny["Deny access and display message"] --> End((End))
+    Authorised -->|Yes| Dashboard["Display administration dashboard"]
+    Dashboard --> Action{"Select menu-management action"}
+    Action -->|Add| AddDetails["Enter new menu item details"] --> Add["Validate and add menu item"]
+    Action -->|Disable| SelectDisable["Select menu item to disable"] --> Disable["Disable item and mark unavailable to customers"]
+    Action -->|Remove| SelectDelete["Select item to permanently remove"] --> Prompt["Request deletion confirmation"]
+    Prompt --> Confirm{"Manager confirms deletion?"}
+    Confirm -->|No| Cancel["Cancel deletion; retain menu item"] --> Continue
+    Confirm -->|Yes| Delete["Permanently delete menu item"]
+    Add --> Save["Save changes and update customer-facing menu"]
+    Disable --> Save
+    Delete --> Save
+    Save --> Continue{"Manage another item?"}
+    Continue -->|Yes| Dashboard
+    Continue -->|No| End
