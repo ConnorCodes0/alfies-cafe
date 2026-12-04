@@ -401,13 +401,26 @@ class Orchestrator:
                         event = json.loads(line)
                     except json.JSONDecodeError:
                         continue
-                    for entry in self._describe(event):
+                    if not isinstance(event, dict):
+                        continue
+                    if event.get("type") == "result":
+                        result_event = event
+                    try:
+                        entries = self._describe(event)
+                    except Exception as exc:  # logging must never stop the build
+                        entries = [f"LOGGER: could not describe a {event.get('type')} event ({exc})"]
+                    for entry in entries:
                         actions.append(entry)
                         if not self.args.quiet:
                             print("   " + entry.splitlines()[0][:150], flush=True)
-                    if event.get("type") == "result":
-                        result_event = event
                 proc.wait()
+            except BaseException:
+                proc.terminate()  # don't leave a Claude session running if we crash or are interrupted
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                raise
             finally:
                 timer.cancel()
 
@@ -439,20 +452,29 @@ class Orchestrator:
     @staticmethod
     def _describe(event: dict) -> list[str]:
         """Turn a stream-json event into readable action-log lines."""
-        out = []
+        out: list[str] = []
+        if not isinstance(event, dict):
+            return out
         kind = event.get("type")
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
+        if isinstance(content, str) and kind == "assistant" and content.strip():
+            return ["SAY: " + content.strip().replace("\n", " ")[:400]]
         if kind == "assistant" and isinstance(content, list):
             for block in content:
-                if block.get("type") == "text" and block.get("text", "").strip():
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "text" and str(block.get("text", "")).strip():
                     out.append("SAY: " + block["text"].strip().replace("\n", " ")[:400])
                 elif block.get("type") == "tool_use":
-                    inp = block.get("input") or {}
+                    inp = block.get("input") if isinstance(block.get("input"), dict) else {}
                     detail = (inp.get("command") or inp.get("file_path") or inp.get("pattern")
                               or inp.get("url") or inp.get("query") or json.dumps(inp)[:200])
                     out.append(f"TOOL {block.get('name')}: {str(detail).strip()[:400]}")
         elif kind == "user" and isinstance(content, list):
             for block in content:
+                if not isinstance(block, dict):
+                    continue
                 if block.get("type") == "tool_result" and block.get("is_error"):
                     body = block.get("content")
                     if isinstance(body, list):
@@ -460,6 +482,8 @@ class Orchestrator:
                     out.append("ERROR: " + str(body).strip().replace("\n", " ")[:600])
         elif kind == "system" and event.get("subtype") == "api_retry":
             out.append(f"API RETRY {event.get('attempt')}: {event.get('error')}")
+        elif kind == "system" and isinstance(message, str) and message.strip():
+            out.append(f"SYSTEM {event.get('subtype', '')}: {message.strip()[:300]}")
         return out
 
     def record(self, n: int, res: dict, commit: str | None, key: str | None = None) -> None:
@@ -735,6 +759,15 @@ Files changed:
             self.alert("ACTION", "Orchestrator error", msg)
             self.log(f"\n**Orchestrator error:** {msg}\n")
             self.save_state()
+            sys.exit(1)
+        except Exception as e:
+            import traceback
+            tb = traceback.format_exc()
+            self.alert("ACTION", "Orchestrator crashed",
+                       f"{type(e).__name__}: {e}\nState saved. Commit or discard any changes, then run --resume.")
+            self.log(f"\n**Orchestrator crashed** ({now()}):\n\n```\n{tb}\n```\n")
+            self.save_state()
+            print(tb, file=sys.stderr)
             sys.exit(1)
         self.final_summary()
         self.alert("INFO", "All requested phases finished", f"Phases {phases}. See {LOG_DIR_NAME}/RUN_LOG.md")
