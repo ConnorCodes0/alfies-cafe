@@ -55,7 +55,7 @@ Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams
 
 ---
 
-## Phase 2 — Customer core: table, menu, basket
+## Phase 2 — Customer core: table, menu, basket ✅
 
 Covers: FR1–FR8, FR10–FR13 · UC-1 to UC-8 · `diagrams/07` (QR + basket) and the top half of `diagrams/03`.
 
@@ -76,6 +76,8 @@ Covers: FR1–FR8, FR10–FR13 · UC-1 to UC-8 · `diagrams/07` (QR + basket) an
 - `BasketRepository.get_for_session(..., for_update=True)` locks the basket row for each basket change (NFR2); `BasketRepository.add` and `MenuRepository.list_popular` were added. No migration.
 - 70 new tests in `tests/integration/test_phase2_{sessions,menu,basket}.py` (171 in total pass). The `api` fixture in `tests/conftest.py` runs API requests on the rolled-back test session.
 - Not tested yet: two truly concurrent requests on one basket (needs committed data on two connections) — Phase 9 load test.
+
+**Phase 2 notes (test step, 2026-12-04):** 181 pytest tests pass against the test database, and `ruff check` and `ruff format --check` are clean. The test step added `tests/integration/test_phase2_verification.py` (10 tests) for gaps the implement tests didn't pin down: every one of the 6 categories is listed (FR3); a rejected unavailable item leaves a non-empty basket byte-for-byte unchanged (FR6); a full add → merge → add → update → 0/negative rejected → remove walk-through with Decimal totals checked against the lines and the stored `basket.total` after every step (FR10–FR13); reconnecting returns an identical basket (NFR9/Q14); and session B can't read, change or remove session A's basket lines, at both API and service level. Every `diagrams/07` message and branch has a backend test; only the UI "display …" steps aren't covered, because the customer frontend is Phase 6/7.
 
 **Done when:** every listed FR has at least one passing pytest named after it.
 
