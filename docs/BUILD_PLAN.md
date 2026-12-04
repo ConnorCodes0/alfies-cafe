@@ -25,7 +25,7 @@ The backend is built first (phases 1–5) because the UI design section of the s
 
 ---
 
-## Phase 1 — Data layer
+## Phase 1 — Data layer ✅
 
 Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams/06`).
 
@@ -48,6 +48,8 @@ Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams
 - The dev database is migrated to `0001`, but the seed has **not** been run against it yet, because no `SEED_MANAGER_PASSWORD` is set in `.env`. Set one and run the seed.
 - Dropped from the earlier draft models: `customer_session.last_active_at` and the `customer_order.status` lifecycle column (replaced by `pos_status`). Session expiry can add `last_active_at` in a Phase 2 migration if needed.
 - Manager lockout columns (`failed_login_count`, `locked_until`) wait for a Phase 3 migration.
+
+**Phase 1 notes (test step, 2026-12-04):** 101 pytest tests pass against the test database (port 5433), and `ruff check` and `ruff format --check` are clean. The tests prove the migration goes up → down → up and matches the models, the DB rejects bad data for every constraint, and every table supports create/read. They also show Decimal money doesn't drift (2.10 + 0.20 == 2.30) and the seed (both the function and the `main()` command) can run twice with exact counts: 1 menu, 15 items, 3 unavailable, 6 categories, 10 tables, 1 manager. Diagram 10 renders with mermaid-cli. New checks are in `backend/tests/integration/test_phase1_verification.py`. The dev database still isn't seeded (it needs `SEED_MANAGER_PASSWORD`).
 
 **Done when:** migrations run up and down cleanly, the seed loads, and repository tests pass.
 
