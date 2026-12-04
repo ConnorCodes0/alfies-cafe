@@ -15,10 +15,10 @@ The backend is built first (phases 1–5) because the UI design section of the s
 - [x] React (Vite) frontend scaffolded and running
 - [x] Postgres running in Docker, DB connection working
 - [x] Node.js upgraded to fix the React/Vite install error
-- [x] Choose the Python web framework (FastAPI / Flask / Django) and scaffold `backend/`
-- [x] Add `.env.example`, `.gitignore`, ruff and pytest config
-- [x] Confirm the commands in `CLAUDE.md` match the repo
-- [x] Lay out `backend/` packages to match the architecture diagram (`diagrams/05`): `api/` (presentation), `services/` (qr_table, menu, basket_checkout, orders, auth), `data/` (data access)
+- [ ] Choose the Python web framework (FastAPI / Flask / Django) and scaffold `backend/`
+- [ ] Add `.env.example`, `.gitignore`, ruff and pytest config
+- [ ] Confirm the commands in `CLAUDE.md` match the repo
+- [ ] Lay out `backend/` packages to match the architecture diagram (`diagrams/05`): `api/` (presentation), `services/` (qr_table, menu, basket_checkout, orders, auth), `data/` (data access)
 - [x] Mermaid design sources added to `docs/diagrams/`
 
 **Done when:** `docker compose up`, the backend dev server and `npm run dev` all start cleanly, and an empty `pytest` run passes.
@@ -198,7 +198,7 @@ Found while reading the design. Resolve these with the client or the team and re
 | 5 | Which POS system does the café use, and does it have an API? | Client Q12, FR20 | |
 | 6 | Which email provider for the receipt email? (Now in `diagrams/03` and `08`, so it's in scope) | Client Q9 | |
 | 7 | Can employees amend/cancel orders through the POS only, or does our system need to receive those updates back? | Employee user needs | |
-| 8 | Python web framework: FastAPI, Flask or Django? | Stage two (not specified) | **FastAPI** (decision D1 in `docs/decision-log.md`) |
+| 8 | Python web framework: FastAPI, Flask or Django? | Stage two (not specified) | |
 | 9 | Customer name/email are collected, but `customer_order` has no columns for them. Add them, or store them on the session? The receipt email needs the address | Client Q1 vs Table 9 / `diagrams/10` | |
 | 10 | Where is POS delivery status stored? `diagrams/03` and `08` need a pending/failed state, but the ERD has no column for it | `diagrams/08` vs `diagrams/10` | |
 | 11 | `MANAGER ||--o{ MENU` "manages": add `manager_id` FK to `menu`, or drop the relationship? (Only one café and one menu) | `diagrams/10` | |
