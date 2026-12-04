@@ -9,7 +9,8 @@ erDiagram
     CUSTOMER_ORDER ||--|{ ORDER_ITEM : contains
     MENU_ITEM ||--o{ ORDER_ITEM : referenced_by
     CUSTOMER_ORDER ||--o{ PAYMENT : has
-    MANAGER ||--o{ MENU : manages
+    ORDER_ITEM ||--o| ITEM_RATING : rated_by
+    MENU_ITEM ||--o{ ITEM_RATING : receives
     CAFE_TABLE {
       int table_id PK
       varchar qr_reference UK
@@ -17,7 +18,7 @@ erDiagram
     CUSTOMER_SESSION {
       varchar session_id PK
       int table_id FK
-      datetime started_at
+      timestamptz started_at
     }
     MENU {
       int menu_id PK
@@ -28,51 +29,71 @@ erDiagram
       int menu_id FK
       varchar name
       text description
-      decimal price
+      numeric price "NUMERIC(10,2)"
       varchar image_url
-      decimal average_rating
-      varchar category
+      numeric average_rating "NUMERIC(2,1), cached"
+      varchar category "6 codes, CHECK"
       boolean is_available
+      boolean is_deleted "soft delete"
+      timestamptz deleted_at
     }
     BASKET {
       int basket_id PK
-      varchar session_id FK
-      decimal total
+      varchar session_id FK, UK
+      numeric total "NUMERIC(10,2)"
     }
     BASKET_ITEM {
       int basket_item_id PK
       int basket_id FK
       int item_id FK
       int quantity
-      decimal unit_price
+      numeric unit_price "NUMERIC(10,2)"
     }
     CUSTOMER_ORDER {
       int order_id PK
       varchar session_id FK
       int table_id FK
-      decimal total
+      varchar customer_name
+      varchar customer_email
+      varchar customer_phone "nullable"
+      numeric total "NUMERIC(10,2)"
       text notes
-      varchar payment_status
-      datetime created_at
+      varchar payment_status "pending/paid/declined/unresolved"
+      varchar pos_status "pending/sent/confirmed/failed"
+      varchar pos_reference
+      int pos_attempts
+      timestamptz pos_last_attempt_at
+      timestamptz receipt_sent_at
+      timestamptz created_at
     }
     ORDER_ITEM {
       int order_item_id PK
       int order_id FK
       int item_id FK
+      varchar item_name "snapshot"
       int quantity
-      decimal unit_price
+      numeric unit_price "NUMERIC(10,2), snapshot"
     }
     MANAGER {
       int manager_id PK
       varchar username UK
       varchar credential_hash
-      varchar role
+      varchar role "manager/admin"
     }
     PAYMENT {
       int payment_id PK
       int order_id FK
-      decimal amount
-      varchar status
-      varchar provider_reference
-      datetime created_at
+      numeric amount "NUMERIC(10,2)"
+      varchar status "pending/approved/declined/unresolved"
+      varchar provider_reference UK "unique when not null"
+      varchar idempotency_key UK
+      timestamptz created_at
+      timestamptz updated_at
+    }
+    ITEM_RATING {
+      int rating_id PK
+      int order_item_id FK, UK
+      int item_id FK
+      smallint rating "1-5"
+      timestamptz created_at
     }

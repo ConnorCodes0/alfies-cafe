@@ -1,0 +1,43 @@
+"""Data access for basket and basket_item (FR10-FR13).
+
+The rules (unavailable items rejected - FR6, totals recalculated - FR13) are applied by
+the basket service; this class only stores rows.
+"""
+
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from app.data.repositories.base import Repository
+from app.models import Basket, BasketItem, MenuItem
+
+
+class BasketRepository(Repository):
+    def get(self, basket_id: int) -> Basket | None:
+        return self.db.get(Basket, basket_id)
+
+    def get_for_session(self, session_id: str) -> Basket | None:
+        return self.db.scalar(select(Basket).where(Basket.session_id == session_id))
+
+    def get_line(self, basket: Basket, item_id: int) -> BasketItem | None:
+        return self.db.scalar(
+            select(BasketItem).where(
+                BasketItem.basket_id == basket.basket_id, BasketItem.item_id == item_id
+            )
+        )
+
+    def add_line(
+        self, basket: Basket, item: MenuItem, quantity: int, unit_price: Decimal
+    ) -> BasketItem:
+        line = BasketItem(menu_item=item, quantity=quantity, unit_price=unit_price)
+        basket.items.append(line)
+        self.db.flush()
+        return line
+
+    def remove_line(self, basket: Basket, line: BasketItem) -> None:
+        basket.items.remove(line)
+        self.db.flush()
+
+    def save_total(self, basket: Basket, total: Decimal) -> None:
+        basket.total = total
+        self.db.flush()

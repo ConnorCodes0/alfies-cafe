@@ -56,6 +56,8 @@ pip install -r requirements-dev.txt
 cp .env.example .env                    # then set SECRET_KEY
 
 # Backend (from backend/, with the venv active)
+alembic upgrade head                    # apply migrations to DATABASE_URL (alembic downgrade base to undo)
+python -m app.data.seed                 # sample data; needs SEED_MANAGER_PASSWORD in .env
 uvicorn app.main:app --reload           # dev server; health check at /health
 pytest                                  # all tests (needs the test database)
 pytest -k health                        # tests matching a name, e.g. fr14 once it exists
@@ -78,4 +80,4 @@ Use a current LTS release of Node.js. An older Node version caused the React/Vit
 
 ## Known gaps (don't guess — check BUILD_PLAN.md "Open questions")
 
-UI design isn't done yet, the POS system's API is unknown, `payment_status` values are TBD, and there is no ratings table in the schema even though ratings are an objective.
+UI design isn't done yet and the POS system's API is unknown. Phase 1 settled the `payment_status` values and added an `item_rating` table, but those decisions are marked "(auto-decided by orchestrator, review)" in BUILD_PLAN.md and still need a human to confirm them.

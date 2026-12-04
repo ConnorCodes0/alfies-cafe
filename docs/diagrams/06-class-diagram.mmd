@@ -1,6 +1,7 @@
 classDiagram
     class Menu {
       -int menuID
+      -String menuName
       -List~MenuItem~ items
       +getItems() List~MenuItem~
       +searchItems(keyword) List~MenuItem~
@@ -13,10 +14,12 @@ classDiagram
       -String name
       -String description
       -decimal price
-      -String image
-      -float averageRating
+      -String imageUrl
+      -decimal averageRating
       -String category
-      -bool available
+      -bool isAvailable
+      -bool isDeleted
+      -datetime deletedAt
       +getDetails() String
       +getPrice() decimal
       +isAvailable() bool
@@ -34,29 +37,42 @@ classDiagram
       +getItems() List~BasketItem~
     }
     class BasketItem {
+      -int basketItemID
       -int quantity
       -decimal unitPrice
       +updateQuantity(quantity) void
       +calculateSubtotal() decimal
     }
-    class Table {
+    class CafeTable {
       -int tableID
-      -String tableReference
+      -String qrReference
       +getTableReference() String
       +validateReference(reference) bool
     }
     class CustomerSession {
       -String sessionID
-      -String tableReference
+      -int tableID
+      -datetime startedAt
       +startSession(reference) void
-      +getTable() Table
+      +getTable() CafeTable
       +getBasket() Basket
     }
     class Order {
       -int orderID
+      -String sessionID
+      -int tableID
+      -String customerName
+      -String customerEmail
+      -String customerPhone
       -decimal total
       -String notes
       -String paymentStatus
+      -String posStatus
+      -String posReference
+      -int posAttempts
+      -datetime posLastAttemptAt
+      -datetime receiptSentAt
+      -datetime createdAt
       +createOrder(basket) void
       +addNotes(notes) void
       +getTotal() decimal
@@ -64,12 +80,29 @@ classDiagram
       +isPaid() bool
     }
     class OrderItem {
+      -int orderItemID
+      -String itemName
       -int quantity
       -decimal unitPrice
       +calculateSubtotal() decimal
     }
+    class Payment {
+      -int paymentID
+      -decimal amount
+      -String status
+      -String providerReference
+      -String idempotencyKey
+      -datetime createdAt
+      -datetime updatedAt
+    }
+    class ItemRating {
+      -int ratingID
+      -int rating
+      -datetime createdAt
+    }
     class Manager {
       -int managerID
+      -String username
       -String role
       +authenticate() bool
       +isAuthorised() bool
@@ -85,14 +118,17 @@ classDiagram
       +submitPaidOrder(order) void
     }
     Menu "1" o-- "0..*" MenuItem : contains
-    CustomerSession "1" --> "1" Table : identifies
+    CustomerSession "*" --> "1" CafeTable : identifies
     CustomerSession "1" *-- "1" Basket : owns
     Basket "1" *-- "0..*" BasketItem : contains
     BasketItem "*" --> "1" MenuItem : references
     CustomerSession "1" --> "0..*" Order : places
     Order "1" *-- "1..*" OrderItem : contains
     OrderItem "*" --> "1" MenuItem : references
-    Order "1" --> "1" Table : assigned to
+    Order "*" --> "1" CafeTable : assigned to
+    Order "1" --> "0..*" Payment : has
+    OrderItem "1" --> "0..1" ItemRating : rated by
+    ItemRating "*" --> "1" MenuItem : rates
     PaymentService ..> Order : processes payment
+    PaymentService ..> Payment : records
     POSService ..> Order : submits paid order
-    Manager "1" --> "1" Menu : manages
