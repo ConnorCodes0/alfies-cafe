@@ -59,6 +59,19 @@ def db(db_engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture
+def api(db: Session) -> Iterator[TestClient]:
+    """A test client whose requests all use the rolled-back ``db`` session, so API tests
+    see the rows the test created and leave nothing behind."""
+
+    def override_get_db() -> Iterator[Session]:
+        yield db
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
 def client(db_engine: Engine) -> Iterator[TestClient]:
     def override_get_db() -> Iterator[Session]:
         with Session(db_engine) as session:
