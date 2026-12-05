@@ -4,18 +4,19 @@ FR18, FR19, NFR7, UC-11 to UC-14, client Q11, Open questions 12, 13 and 16,
 diagrams/04 and 09 (authenticate -> 401, then authorise each action -> 403).
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from argon2 import PasswordHasher
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import ADMIN_COOKIE, get_permission_policy
-from app.data.repositories import ManagerRepository, MenuRepository
+from app.data.repositories import ManagerRepository, MenuRepository, OrderRepository
 from app.main import app
 from app.models import (
     AdminAction,
@@ -240,16 +241,63 @@ def test_nfr7_activity_refreshes_idle_timer(logged_in: TestClient, db: Session) 
 
 # --- Check 1: every admin route needs authentication (401) ------------------------------
 
-ADMIN_ROUTES = [
-    ("GET", "/api/admin/me"),
-    ("GET", "/api/admin/menu-items"),
-    ("POST", "/api/admin/menu-items"),
-    ("PATCH", "/api/admin/menu-items/{id}"),
-    ("POST", "/api/admin/menu-items/{id}/disable"),
-    ("POST", "/api/admin/menu-items/{id}/enable"),
-    ("POST", "/api/admin/menu-items/{id}/delete-request"),
-    ("DELETE", "/api/admin/menu-items/{id}"),
-]
+# The only admin routes that may be called without a session (diagrams/09 "login").
+PUBLIC_ADMIN_ROUTES = {("POST", "/api/admin/login"), ("POST", "/api/admin/logout")}
+
+
+def discover_admin_routes() -> list[tuple[str, str]]:
+    """Every (method, path) the app serves under /api/admin, read from the router itself,
+    so a newly added admin route is tested automatically and can't be missed (NFR7)."""
+    found: set[tuple[str, str]] = set()
+
+    def walk(routes: Iterable[object]) -> None:
+        for route in routes:
+            if isinstance(route, APIRoute):
+                if route.path.startswith("/api/admin"):
+                    found.update((m, route.path) for m in route.methods if m != "HEAD")
+            elif (inner := getattr(route, "original_router", None)) is not None:
+                # FastAPI >= 0.16x wraps each include_router() in an _IncludedRouter.
+                walk(inner.routes)
+
+    walk(app.routes)
+    return sorted(found - PUBLIC_ADMIN_ROUTES)
+
+
+ADMIN_ROUTES = discover_admin_routes()
+
+
+def test_nfr7_admin_route_discovery_finds_every_known_route() -> None:
+    """Guards the discovery itself: if it silently found nothing, the loop would pass."""
+    expected = {
+        ("GET", "/api/admin/me"),
+        ("GET", "/api/admin/menu-items"),
+        ("POST", "/api/admin/menu-items"),
+        ("PATCH", "/api/admin/menu-items/{item_id}"),
+        ("POST", "/api/admin/menu-items/{item_id}/disable"),
+        ("POST", "/api/admin/menu-items/{item_id}/enable"),
+        ("POST", "/api/admin/menu-items/{item_id}/delete-request"),
+        ("DELETE", "/api/admin/menu-items/{item_id}"),
+    }
+    assert expected <= set(ADMIN_ROUTES)
+    # Cross-check against the public OpenAPI schema, independent of router internals.
+    schema_routes = {
+        (method.upper(), path)
+        for path, ops in app.openapi()["paths"].items()
+        if path.startswith("/api/admin")
+        for method in ops
+    }
+    assert schema_routes - PUBLIC_ADMIN_ROUTES <= set(ADMIN_ROUTES)
+
+
+def test_nfr7_every_admin_action_route_has_a_403_test() -> None:
+    """A new protected route must also be mapped to an action in ACTION_ROUTES below."""
+    covered = {(method, path) for _action, method, path in ACTION_ROUTES}
+    missing = set(ADMIN_ROUTES) - covered - {("GET", "/api/admin/me")}
+    assert not missing, f"admin routes without a permission (403) test: {sorted(missing)}"
+
+
+def test_nfr7_public_admin_routes_need_no_session(admin_api: TestClient) -> None:
+    assert admin_api.post("/api/admin/logout", json={}).status_code == 204
 
 
 @pytest.mark.parametrize(("method", "path"), ADMIN_ROUTES)
@@ -257,7 +305,7 @@ def test_nfr7_admin_routes_reject_unauthenticated(
     admin_api: TestClient, latte: MenuItem, db: Session, method: str, path: str
 ) -> None:
     body = new_item_body() if path.endswith("menu-items") else {}
-    response = admin_api.request(method, path.format(id=latte.item_id), json=body)
+    response = admin_api.request(method, path.format(item_id=latte.item_id), json=body)
     assert response.status_code == 401
     assert code(response) == "auth_required"
     db.refresh(latte)
@@ -269,7 +317,7 @@ def test_nfr7_admin_routes_reject_forged_cookie(
     admin_api: TestClient, latte: MenuItem, method: str, path: str
 ) -> None:
     admin_api.cookies.set(ADMIN_COOKIE, "not-a-real-session", path="/api/admin")
-    response = admin_api.request(method, path.format(id=latte.item_id), json={})
+    response = admin_api.request(method, path.format(item_id=latte.item_id), json={})
     assert response.status_code == 401
 
 
@@ -279,12 +327,35 @@ def test_nfr7_admin_routes_reject_forged_cookie(
 ACTION_ROUTES = [
     (AdminAction.MENU_VIEW, "GET", "/api/admin/menu-items"),
     (AdminAction.MENU_ADD, "POST", "/api/admin/menu-items"),
-    (AdminAction.MENU_UPDATE, "PATCH", "/api/admin/menu-items/{id}"),
-    (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{id}/disable"),
-    (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{id}/enable"),
-    (AdminAction.MENU_DELETE, "POST", "/api/admin/menu-items/{id}/delete-request"),
-    (AdminAction.MENU_DELETE, "DELETE", "/api/admin/menu-items/{id}"),
+    (AdminAction.MENU_UPDATE, "PATCH", "/api/admin/menu-items/{item_id}"),
+    (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{item_id}/disable"),
+    (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{item_id}/enable"),
+    (AdminAction.MENU_DELETE, "POST", "/api/admin/menu-items/{item_id}/delete-request"),
+    (AdminAction.MENU_DELETE, "DELETE", "/api/admin/menu-items/{item_id}"),
 ]
+
+
+def test_nfr7_manager_with_insufficient_role_gets_403(
+    admin_api: TestClient, manager: Manager, db: Session, latte: MenuItem
+) -> None:
+    """A policy where only the admin role may delete: a plain 'manager' gets 403, an
+    'admin' is allowed (diagrams/09 "Not authorised -> Deny requested action (403)")."""
+    policy = {**DEFAULT_POLICY, AdminAction.MENU_DELETE.value: {ManagerRole.ADMIN.value}}
+    app.dependency_overrides[get_permission_policy] = lambda: policy
+    url = f"/api/admin/menu-items/{latte.item_id}/delete-request"
+
+    admin_api.post("/api/admin/login", json={"username": manager.username, "password": PASSWORD})
+    denied = admin_api.post(url, json={})
+    assert denied.status_code == 403
+    assert code(denied) == "forbidden"
+    assert admin_api.get("/api/admin/menu-items").status_code == 200  # other actions allowed
+    admin_api.post("/api/admin/logout", json={})
+
+    ManagerRepository(db).add("test-admin", PasswordHasher().hash(PASSWORD), ManagerRole.ADMIN)
+    admin_api.post("/api/admin/login", json={"username": "test-admin", "password": PASSWORD})
+    assert admin_api.post(url, json={}).status_code == 200
+    db.refresh(latte)
+    assert not latte.is_deleted
 
 
 @pytest.mark.parametrize(("action", "method", "path"), ACTION_ROUTES)
@@ -300,7 +371,7 @@ def test_nfr7_logged_in_without_permission_gets_403(
     policy = {key: roles for key, roles in DEFAULT_POLICY.items() if key != action.value}
     app.dependency_overrides[get_permission_policy] = lambda: policy
     body = new_item_body() if path.endswith("menu-items") else {"price": "9.99"}
-    response = logged_in.request(method, path.format(id=latte.item_id), json=body)
+    response = logged_in.request(method, path.format(item_id=latte.item_id), json=body)
     assert response.status_code == 403
     assert code(response) == "forbidden"
     db.refresh(latte)
@@ -618,6 +689,28 @@ def test_fr19_confirmed_delete_hides_item_clears_baskets_keeps_orders(
         "DELETE", f"/api/admin/menu-items/{latte.item_id}", json={"confirmation_token": token}
     )
     assert again.status_code == 404
+
+
+def test_fr19_existing_order_still_loads_after_item_deleted(
+    logged_in: TestClient, db: Session, latte: MenuItem
+) -> None:
+    """UC-13: a soft-deleted item doesn't break loading an old order that contains it."""
+    order = make_order(db, latte, quantity=2)
+    token = delete_token(logged_in, latte)
+    response = logged_in.request(
+        "DELETE", f"/api/admin/menu-items/{latte.item_id}", json={"confirmation_token": token}
+    )
+    assert response.status_code == 204
+    db.expire_all()
+
+    loaded = OrderRepository(db).get(order.order_id)
+    assert loaded is not None
+    assert [(line.item_name, line.quantity, line.unit_price) for line in loaded.items] == [
+        ("Admin Test Latte", 2, Decimal("3.40"))
+    ]
+    # The FK row is still there (soft delete), so the relationship resolves.
+    assert loaded.items[0].menu_item.item_id == latte.item_id
+    assert loaded.items[0].menu_item.is_deleted
 
 
 def test_fr19_delete_request_for_unknown_item_404(logged_in: TestClient) -> None:

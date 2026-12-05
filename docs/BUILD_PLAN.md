@@ -83,7 +83,7 @@ Covers: FR1–FR8, FR10–FR13 · UC-1 to UC-8 · `diagrams/07` (QR + basket) an
 
 ---
 
-## Phase 3 — Admin authentication & menu management
+## Phase 3 — Admin authentication & menu management ✅
 
 Covers: FR18, FR19 · NFR7 · UC-11 to UC-14 · `diagrams/04` and `09`.
 
@@ -105,6 +105,8 @@ Covers: FR18, FR19 · NFR7 · UC-11 to UC-14 · `diagrams/04` and `09`.
 - Diagrams `04`, `06`, `09`, `10` updated and render with mermaid-cli.
 - 77 new tests in `tests/integration/test_phase3_admin.py` (258 in total pass).
 - The login rate limiter is in-process (resets on restart, not shared between workers): revisit in Phase 9.
+
+**Phase 3 notes (test step, 2026-12-05):** 263 backend tests pass (82 in `test_phase3_admin.py`); ruff clean; frontend 1/1. The NFR7 401 loop now finds admin routes from the app's router (plus an OpenAPI cross-check) rather than a hand-written list. FastAPI 0.165 wraps included routers in `_IncludedRouter`, so the walk goes through `original_router`. New tests: a guard that every admin route has a 403 test, a role-based 403 (`manager` vs `admin`), and an old order still loading after its item is soft-deleted. Every branch of diagrams 04 and 09 has a test.
 
 **Done when:** a manager can do full menu CRUD + disable, and all admin endpoints return 401/403 without valid auth.
 
