@@ -1,0 +1,41 @@
+%% Screen navigation (Phase 6 UI design) - see docs/ui-design.md
+flowchart TD
+    subgraph Customer["Customer (phone, QR session)"]
+        QR([Scan table QR code]) --> LAND["QR landing /t/:qrRef"]
+        LAND -->|valid reference| MENU["Menu /menu<br/>categories, search, popular"]
+        LAND -->|404 invalid_qr| BADQR["Invalid QR page<br/>order at the till"]
+        MENU -->|tap item card| ITEM["Item detail /item/:id"]
+        ITEM -->|Add to basket / Back| MENU
+        MENU -->|basket bar| BASKET["Basket /basket"]
+        ITEM -->|basket bar| BASKET
+        BASKET -->|Browse menu| MENU
+        BASKET -->|Checkout, not empty| CHECKOUT["Checkout /checkout"]
+        CHECKOUT -->|problems / Edit basket| BASKET
+        CHECKOUT -->|Pay by card| STRIPE[["Stripe hosted checkout (external)"]]
+        STRIPE -->|cancel| BASKET
+        STRIPE -->|success URL| CONF["Confirmation /order/:id"]
+        CONF -->|declined: Try again| STRIPE
+        CONF -->|paid| RATE["Rate your items<br/>(section on confirmation)"]
+        CONF -->|Order something else| MENU
+        EXPIRED["Session expired page<br/>rescan QR"]
+        MENU -. 401 session_expired .-> EXPIRED
+        BASKET -. 401 session_expired .-> EXPIRED
+        CHECKOUT -. 401 session_expired .-> EXPIRED
+    end
+
+    subgraph Admin["Admin (manager, any device)"]
+        ALOGIN["Login /admin/login"] -->|valid credentials| ALIST["Item list /admin"]
+        ALOGIN -->|401 / 429| ALOGIN
+        ALIST -->|Add item| AFORM["Add / edit form<br/>/admin/items/new, /admin/items/:id"]
+        ALIST -->|Edit| AFORM
+        AFORM -->|Save or Cancel| ALIST
+        ALIST -->|Delete| ADEL{{"Delete confirmation modal"}}
+        ADEL -->|Confirm or Cancel| ALIST
+        ALIST -->|toggle| ALIST
+        ALIST -->|Orders needing attention| AORD["Orders needing attention<br/>/admin/orders"]
+        AORD -->|Back| ALIST
+        ALIST -->|Logout| ALOGIN
+        DENIED["Not authorised page"]
+        ALIST -. 401 auth_required .-> ALOGIN
+        AFORM -. 403 forbidden .-> DENIED
+    end

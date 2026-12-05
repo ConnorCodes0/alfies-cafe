@@ -478,7 +478,15 @@ The above Table 9: Data Dictionary correctly defines the main entities, attribut
 
 # User Interface Design
 
-> **Not yet completed** — see Section 11. The presentation layer is blocked on this section.
+The full user interface design is in [`ui-design.md`](ui-design.md), with the screen navigation flow in [`diagrams/12-screen-flow.mmd`](diagrams/12-screen-flow.mmd). In summary:
+
+- **Mobile-first** (client Q15, NFR6, NFR10): designed at phone width with a sticky bottom basket bar; 2-column grid on tablets (600–1024 px) and 3–4 columns with a basket side panel on desktop (> 1024 px).
+- **Customer screens:** QR landing, menu (category chips, search, popular items), item detail, basket, checkout (name, email, optional phone, allergen notes) and confirmation (payment/POS status, retry after decline, rate your items). Payment uses Stripe's hosted page, so no card details are entered in the app (NFR8).
+- **Admin screens:** login, item list with availability toggles, add/edit form, delete confirmation dialog (FR19) and an optional "orders needing attention" page.
+- **Unavailable items** (client Q5, FR6) stay visible with a text "Unavailable" badge and icon, a greyed image and no Add button, so the status never relies on colour alone.
+- Every screen lists its loading, empty and error states (invalid QR, expired session, no search results, declined or pending payment, POS delay, login lockout).
+- An **accessibility checklist** targets WCAG 2.2 AA: contrast, 44 px tap targets, labelled inputs and a logical focus order.
+- Branding is a placeholder palette held in CSS variables until the café supplies assets.
 
 # AI-Assisted Software Engineering Process
 
