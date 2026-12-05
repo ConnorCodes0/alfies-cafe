@@ -166,7 +166,7 @@ Covers: FR20 · UC-15 · client Q9, Q12 · `diagrams/08`.
 
 ---
 
-## Phase 6 — UI design (blocking the frontend)
+## Phase 6 — UI design (blocking the frontend) ✅
 
 The spec's "User Interface Design" section is empty. Finish it before Phase 7.
 
@@ -175,6 +175,8 @@ The spec's "User Interface Design" section is empty. Finish it before Phase 7.
 - [x] Mobile-first layout plus tablet/desktop breakpoints (NFR6, NFR10)
 - [x] Clear "unavailable" styling (client Q5)
 - [x] Add the designs to `docs/stage-one-design-spec.md` (or a new `docs/ui-design.md`) — in `docs/ui-design.md`, screen flow in `docs/diagrams/12-screen-flow.mmd`, summary in the spec
+
+**Phase 6 notes (test step, 2026-12-05):** Reviewed `docs/ui-design.md` against REQUIREMENTS. Every customer/admin FR (FR1–FR20) and UC-1–UC-14 maps to at least one screen; UC-15 (view orders in the POS) happens in the café's external POS, so it has no screen in this app by design. All 15 UI states from the readiness check have a design. NFR5, NFR6 and NFR10 pass at design level (to be confirmed in Phase 9). `mmdc` (via `npx @mermaid-js/mermaid-cli`) renders `diagrams/12-screen-flow.mmd` without errors. Backend: 365 passed, 1 skipped; frontend: 1 passed. Endpoint gaps were added as tasks to Phases 7 and 8 below.
 
 ---
 
@@ -190,6 +192,8 @@ Covers: NFR3–NFR6, NFR10, NFR11.
 - [ ] Checkout form + notes, then redirect to Stripe Checkout (`checkout_url` from `POST /api/orders`); confirmation page `/order/:id` reads `GET /api/orders/{id}` (Open question 17)
 - [ ] Session restored after a reload or lost connection
 - [ ] Rate items after ordering (if kept in scope)
+- [ ] Backend (from Phase 6 review): add `POST /api/orders/{id}/ratings {item_id, rating}`, for paid orders only, one rating per order line, owned by the current session (Open question 19). Add `is_rated` to each `OrderOut.items` line so the confirmation page can show "✔ Thanks" and read-only stars (`ui-design.md` §5.7)
+- [ ] (Optional) Add `table_number` to `OrderOut`; until then the confirmation header uses the session's table number (Open question 20)
 - [ ] Component tests for basket and checkout
 
 ---
@@ -201,6 +205,9 @@ Covers: NFR3–NFR6, NFR10, NFR11.
 - [ ] Add/edit item form with validation
 - [ ] Delete with a confirmation dialog
 - [ ] Logout / session expiry
+- [ ] Backend (from Phase 6 review): add `categories: [{code, label}]` to `GET /api/admin/menu-items` for the add/edit form's category select; fall back to the 6 fixed codes until then (Open question 20)
+- [ ] Backend (from Phase 6 review): add `table_number` to `UnresolvedPaymentOut` in `GET /api/admin/reconciliation`, or drop the table from that row in the "Orders needing attention" wireframe (`ui-design.md` §7.5)
+- [ ] (Optional) "Orders needing attention" page `/admin/orders` using the Phase 5 endpoints (`ui-design.md` §7.5)
 
 ---
 

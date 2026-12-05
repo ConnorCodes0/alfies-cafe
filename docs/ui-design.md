@@ -543,4 +543,5 @@ Category options: from the API response if Phase 7/8 adds `categories` (Open que
 | No rating submission endpoint, no `is_rated` / order-line id on `OrderOut.items` | Add `POST /api/orders/{id}/ratings` in Phase 7; rating section hidden until then | 19 |
 | No category list endpoint for the admin form | Add `categories` to `GET /api/admin/menu-items` in Phase 8, fallback to the fixed 6 codes | 20 |
 | `OrderOut` has no `table_number` | Optional; confirmation header falls back to the session's table number | 20 |
+| `UnresolvedPaymentOut` (reconciliation) has no `table_number`, but §7.5 shows one | Add the field in Phase 8, or drop the table from that row | — |
 | Placeholder branding | Tokens in one CSS file; swap when the café supplies assets | 21 |
