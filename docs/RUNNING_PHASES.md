@@ -26,7 +26,7 @@ python scripts/run_phases.py --resume        # carry on after a stop
 
 Phase 10 (deployment) is excluded by default, because it needs you. Run it on purpose with `--from 10 --to 10`. Even then, the sessions are forbidden from deploying, pushing or using live keys, so they report those parts as BLOCKED for you to do by hand.
 
-Useful options: `--model opus`, `--max-fix-attempts 3`, `--step-timeout 120` (minutes), `--max-budget-usd 5` (per session), `--ntfy <topic>` (phone alerts, see below), `--quiet` (don't stream tool calls), `--no-prompt` (never wait for input; just stop).
+Useful options: `--model opus` (one model for every step; see Keeping costs down), `--max-fix-attempts 3`, `--step-timeout 120` (minutes), `--max-budget-usd 5` (per session), `--ntfy <topic>` (phone alerts, see below), `--quiet` (don't stream tool calls), `--no-prompt` (never wait for input; just stop).
 
 ## What happens in each phase
 
@@ -95,6 +95,30 @@ build-logs/
 ```
 
 The committed write-up for each phase is `docs/build-log/phase-NN-<name>.md`. It covers decisions (with auto-decided ones flagged), what was built, tests and requirement coverage, every error and how it was fixed, tooling problems, the prompts used and follow-ups. It's written from the logs above and the git history, and it's the place to start when writing the stage two report.
+
+## Keeping costs down
+
+The runner is set up to use as little of your usage limit as it can:
+
+- **A model for each step**, set in `STEP_MODELS` at the top of the script:
+
+  | Step | Model |
+  |---|---|
+  | Readiness check | Sonnet |
+  | Implement | Your default model |
+  | Test | Sonnet |
+  | Fix | Your default model |
+  | Phase summary | Haiku |
+
+  `--model X` overrides the table for every step. To spend the least, set your default model to Sonnet as well.
+- **`docs/REQUIREMENTS.md`:** sessions read this instead of the 84 KB design spec. It's about a quarter of the size: just the requirement tables, client answers and data dictionary.
+- **Brief outputs:** every prompt asks for short, table-based reports with no code listings, quiet test runs (`pytest -q --tb=short`), and only the files the readiness report names.
+- **Cheaper re-tests:** after a fix, the re-test only re-checks what failed, and the fix session re-runs only the failing tests (`--lf`).
+- **Small log sources for the summary:** the summary step reads the run log and final reports, never the full transcripts.
+- **No web searching:** WebSearch isn't allowed. Sessions can still fetch a specific docs page.
+- **Fewer wasted turns:** sessions are told to use simple, single commands, because chained commands, `for` loops and `VAR=x cmd` prefixes get denied and then retried.
+
+**If you hit a usage limit mid-run:** the session fails, you get an ACTION alert and the script stops. Wait for your limit to reset, commit or discard any half-finished changes, then run `--resume`. `--max-budget-usd` caps spend per session if you use an API key.
 
 ## Safety settings
 
