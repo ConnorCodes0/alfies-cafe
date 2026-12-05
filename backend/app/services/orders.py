@@ -12,10 +12,11 @@ the database, so it lives in the service layer (as ``validateReference`` did in 
 - ``verify_payment`` asks the provider when the result is unknown; if it still can't
   say, the payment becomes ``unresolved`` and is **never charged again automatically**.
 
-Once an order is paid its basket is cleared and ``POSService.submit_paid_order`` is
-called (a no-op until Phase 5). A declined payment keeps the basket; the customer retries
-with a new ``payment`` row. Locks are always taken basket first, then payment, so the
-webhook and the customer's requests can't deadlock.
+Once an order is paid its basket is cleared; after that is committed,
+``POSService.submit_paid_order`` sends it to the POS (Phase 5, ``pos_delivery.py``).
+A declined payment keeps the basket; the customer retries with a new ``payment`` row.
+Locks are always taken basket first, then payment, so the webhook and the customer's
+requests can't deadlock.
 
 Customer details are never logged (NFR12); only order/payment ids and statuses are.
 """
@@ -153,6 +154,8 @@ class PaymentService:
         self.payments = PaymentRepository(db)
         self.baskets = BasketRepository(db)
         self.basket_service = BasketService(db)
+        # Orders marked paid in the current transaction, sent to the POS after commit.
+        self._awaiting_pos: list[Order] = []
 
     # --- diagrams/08 "processPayment(order)" -------------------------------------------------
 
@@ -195,6 +198,7 @@ class PaymentService:
         payment = self.payments.lock(payment)
         self._apply_result(payment, result)
         self.db.commit()
+        self.deliver_paid_orders()
         return payment
 
     # --- diagrams/08 "Payment status unknown" -> "Verify transaction status" ---------------
@@ -239,6 +243,7 @@ class PaymentService:
             if self.verify_payment(payment) != PaymentStatus.UNRESOLVED:
                 resolved += 1
             self.db.commit()
+            self.deliver_paid_orders()
         return resolved
 
     # --- status changes ------------------------------------------------------------------
@@ -287,15 +292,29 @@ class PaymentService:
         return True
 
     def _mark_paid(self, order: Order) -> None:
-        """diagrams/08 "Record paid status": the order is paid, the basket is cleared and
-        the order is handed to the POS hook (``pos_status`` stays ``pending`` until the
-        POS confirms - FR20 only sends paid orders)."""
+        """diagrams/08 "Record paid status": the order is paid and the basket is cleared.
+        The order is queued for the POS (FR20 only sends paid orders); the caller sends
+        it with ``deliver_paid_orders`` **after** committing, so a slow or failing POS
+        can't hold locks or roll back a paid order (NFR9)."""
         order.update_payment_status(OrderPaymentStatus.PAID)
         basket = self.baskets.get_for_session(order.session_id)
         if basket is not None:
             self.baskets.clear(basket)
         self.db.flush()
-        self.pos.submit_paid_order(order)
+        self._awaiting_pos.append(order)
+
+    def deliver_paid_orders(self) -> None:
+        """Hand orders paid in the last committed transaction to the POS. Never raises:
+        whatever happens, the paid order is kept and the retry job picks it up."""
+        while self._awaiting_pos:
+            order = self._awaiting_pos.pop(0)
+            try:
+                self.pos.submit_paid_order(order)
+            except Exception:
+                self.db.rollback()
+                logger.exception(
+                    "order %s: POS hand-over failed; the retry job will send it", order.order_id
+                )
 
 
 class OrderService:
@@ -404,6 +423,7 @@ class OrderService:
                 latest = self.payments.lock(latest)
                 self.payment_service.verify_payment(latest)
         self.db.commit()
+        self.payment_service.deliver_paid_orders()
         return order
 
     def _get_own_order(self, session: CustomerSession, order_id: int) -> Order:
@@ -430,6 +450,7 @@ class OrderService:
             if outcome == PaymentStatus.DECLINED:
                 continue
             self.db.commit()
+            self.payment_service.deliver_paid_orders()
             if outcome == PaymentStatus.APPROVED:
                 raise OrderAlreadyPaid(order_id=payment.order_id)
             if outcome == PaymentStatus.UNRESOLVED:

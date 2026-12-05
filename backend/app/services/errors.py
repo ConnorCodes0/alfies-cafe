@@ -197,6 +197,13 @@ class OrderNotFound(DomainError):
     message = "That order could not be found."
 
 
+class OrderNotPaid(DomainError):
+    """FR20: only paid orders may go to the POS."""
+
+    code = "order_not_paid"
+    message = "Only paid orders can be sent to the POS."
+
+
 class OrderAlreadyPaid(DomainError):
     code = "order_already_paid"
     message = "This order has already been paid."

@@ -12,6 +12,7 @@ from app.models import Basket, Order, OrderPaymentStatus
 from app.schemas.basket import BasketLineOut
 from app.schemas.common import Money
 from app.services.orders import CheckoutAttempt
+from app.services.pos_delivery import customer_status_message
 
 
 class BasketProblemOut(BaseModel):
@@ -97,6 +98,8 @@ class OrderOut(BaseModel):
     total: Money
     payment_status: str
     pos_status: str
+    # "Payment succeeded, POS processing pending." while the POS hasn't confirmed (Phase 5).
+    status_message: str | None
     can_retry_payment: bool
     notes: str | None
     created_at: datetime
@@ -109,6 +112,7 @@ class OrderOut(BaseModel):
             total=order.get_total(),
             payment_status=order.payment_status,
             pos_status=order.pos_status,
+            status_message=customer_status_message(order),
             can_retry_payment=order.payment_status == OrderPaymentStatus.DECLINED,
             notes=order.notes,
             created_at=order.created_at,

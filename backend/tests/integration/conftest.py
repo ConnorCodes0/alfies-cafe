@@ -11,8 +11,15 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_payment_gateway, get_pos_service
+from app.api.deps import (
+    get_email_service,
+    get_payment_gateway,
+    get_pos_client,
+    get_pos_service,
+)
+from app.integrations.email import FakeEmailService
 from app.integrations.payment import FakePaymentGateway
+from app.integrations.pos import FakePOSClient
 from app.main import app
 from app.models import Order
 from tests.integration.factories import make_table
@@ -64,6 +71,42 @@ DETAILS: dict[str, Any] = {
     "customer_phone": "07700 900123",
     "notes": "No nuts please",
 }
+
+
+# --- Phase 5: the real POSDeliveryService with a scriptable POS and an in-memory mailbox ---
+
+
+@pytest.fixture
+def fake_pos() -> FakePOSClient:
+    return FakePOSClient()
+
+
+@pytest.fixture
+def fake_email() -> FakeEmailService:
+    return FakeEmailService()
+
+
+@pytest.fixture
+def pos_api(
+    api: TestClient,
+    fake_gateway: FakePaymentGateway,
+    fake_pos: FakePOSClient,
+    fake_email: FakeEmailService,
+) -> Iterator[TestClient]:
+    """Like ``checkout_api`` but with the real POS delivery service (Phase 5): only the
+    POS vendor adapter and the mail server are faked."""
+    app.dependency_overrides[get_payment_gateway] = lambda: fake_gateway
+    app.dependency_overrides[get_pos_client] = lambda: fake_pos
+    app.dependency_overrides[get_email_service] = lambda: fake_email
+    yield api
+
+
+@pytest.fixture
+def pos_shopper(pos_api: TestClient, db: Session) -> TestClient:
+    table = make_table(db)
+    response = pos_api.post("/api/sessions", json={"qr_reference": table.qr_reference})
+    assert response.status_code == 201
+    return pos_api
 
 
 def send_webhook(

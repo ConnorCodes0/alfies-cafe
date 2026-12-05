@@ -55,6 +55,38 @@ class Settings(BaseSettings):
     # Customer frontend address, used for the Stripe return URLs.
     public_app_url: str = "http://localhost:5173"
 
+    # Café POS (Phase 5, FR20, Open question 5). The vendor/API is unknown, so only the
+    # in-memory stub exists: "stub" (default) or "none" (nothing sent, orders wait).
+    pos_provider: str = "stub"
+    # Stub behaviour for local testing: "succeed", "fail" (outage), "timeout" or "reject".
+    pos_stub_mode: str = "succeed"
+    # How long to wait for the POS to acknowledge an order (real adapters' request timeout).
+    pos_timeout_seconds: float = 5.0
+    # After this many attempts the order is marked "failed" and left for staff.
+    pos_max_attempts: int = 10
+    # Exponential backoff between automatic retries: base * 2^(attempts-1), capped.
+    pos_backoff_base_seconds: int = 30
+    pos_backoff_max_seconds: int = 1800
+    # An order stuck at "sent" this long (e.g. a crash mid-request) is retried; the
+    # order_id idempotency key stops a duplicate POS order.
+    pos_stale_sent_seconds: int = 120
+
+    # Background retry / reconciliation job (APScheduler in the FastAPI lifespan).
+    scheduler_enabled: bool = True
+    pos_retry_seconds: int = 60
+
+    # Receipt email (client Q9, Open question 6): "console" (log only, default) or "smtp"
+    # (e.g. Mailpit from docker-compose in development: localhost:1025).
+    email_provider: str = "console"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_user: str = ""
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = False
+    smtp_timeout_seconds: float = 10.0
+    email_from: str = "Alfie's Café <orders@alfies-cafe.local>"
+    cafe_name: str = "Alfie's Café"
+
     @model_validator(mode="after")
     def _no_live_keys_outside_production(self) -> "Settings":
         """Never use live Stripe keys while developing or testing (NFR8)."""

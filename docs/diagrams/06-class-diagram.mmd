@@ -140,7 +140,30 @@ classDiagram
     }
     class POSService {
       <<interface>>
-      +submitPaidOrder(order) void
+      +submitPaidOrder(order) POSStatus
+    }
+    class POSDeliveryService {
+      +submitPaidOrder(order) POSStatus
+      +buildPayload(order) POSOrderPayload
+      +retryUndelivered() int
+      +retryOrder(orderID) Order
+    }
+    class POSClient {
+      <<interface>>
+      +sendOrder(payload) POSAck
+    }
+    class StubPOSClient {
+      -mode String
+      +sendOrder(payload) POSAck
+    }
+    class ReceiptService {
+      +buildReceipt(order) EmailMessage
+      +sendReceipt(order) bool
+      +sendDueReceipts() int
+    }
+    class EmailService {
+      <<interface>>
+      +send(message) void
     }
     Menu "1" o-- "0..*" MenuItem : contains
     Manager "1" --> "0..*" AdminSession : logged in via
@@ -162,3 +185,8 @@ classDiagram
     PaymentService ..> PaymentGateway : Stripe Checkout (test mode)
     PaymentService ..> POSService : paid orders only
     POSService ..> Order : submits paid order
+    POSDeliveryService ..|> POSService : implements
+    POSDeliveryService ..> POSClient : sends (idempotency key = order)
+    StubPOSClient ..|> POSClient : implements (until POS API known)
+    POSDeliveryService ..> ReceiptService : after POS confirmation
+    ReceiptService ..> EmailService : SMTP / console
