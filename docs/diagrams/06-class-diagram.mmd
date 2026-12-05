@@ -124,6 +124,10 @@ classDiagram
       +retryPayment(session, orderID) CheckoutAttempt
       +getOrder(session, orderID) Order
     }
+    class RatingService {
+      +rateOrderItem(session, orderID, itemID, rating) ItemRating
+      +ratedItemIds(order) Set~int~
+    }
     class PaymentService {
       +processPayment(order) CheckoutAttempt
       +handlePaymentResult(result) void
@@ -178,6 +182,8 @@ classDiagram
     Order "1" --> "0..*" Payment : has
     OrderItem "1" --> "0..1" ItemRating : rated by
     ItemRating "*" --> "1" MenuItem : rates
+    RatingService ..> ItemRating : records (paid orders, one per line)
+    RatingService ..> MenuItem : refreshes averageRating
     OrderService ..> Basket : creates order from
     OrderService ..> PaymentService : starts payment
     PaymentService ..> Order : processes payment

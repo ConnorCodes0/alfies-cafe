@@ -8,6 +8,13 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    // Same-origin API in development: the HttpOnly session cookie (path /api,
+    // SameSite=Lax) just works and the Origin header stays localhost:5173.
+    proxy: {
+      '/api': 'http://localhost:8000',
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',

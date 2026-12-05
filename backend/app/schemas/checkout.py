@@ -87,6 +87,15 @@ class OrderLineOut(BaseModel):
     unit_price: Money
     quantity: int
     subtotal: Money
+    # True once this order line has been rated (Phase 7, Open question 19).
+    is_rated: bool = False
+
+
+class RateItemRequest(BaseModel):
+    """Rate one line of a paid order. The 1-5 range is checked in RatingService."""
+
+    item_id: int
+    rating: int
 
 
 class OrderOut(BaseModel):
@@ -106,7 +115,8 @@ class OrderOut(BaseModel):
     items: list[OrderLineOut]
 
     @classmethod
-    def from_model(cls, order: Order) -> "OrderOut":
+    def from_model(cls, order: Order, rated_item_ids: set[int] | None = None) -> "OrderOut":
+        rated = rated_item_ids or set()
         return cls(
             order_id=order.order_id,
             total=order.get_total(),
@@ -123,6 +133,7 @@ class OrderOut(BaseModel):
                     unit_price=line.unit_price,
                     quantity=line.quantity,
                     subtotal=line.calculate_subtotal(),
+                    is_rated=line.item_id in rated,
                 )
                 for line in order.items
             ],
