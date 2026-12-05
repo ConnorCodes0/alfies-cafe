@@ -341,6 +341,55 @@ def test_unresolved_payment_reconciled_to_paid(
     assert len(fake_gateway.create_calls) == 1
 
 
+def test_diagram11_unknown_status_calls_verify_with_provider(
+    shopper: TestClient, checkout: dict[str, Any], fake_gateway: FakePaymentGateway
+) -> None:
+    # diagrams/08 "Payment status unknown": the system asks the provider, never re-charges.
+    fake_gateway.unreachable = True
+    shopper.get(f"/api/orders/{checkout['order_id']}")
+    assert fake_gateway.retrieve_calls == [checkout["reference"]]
+    assert len(fake_gateway.create_calls) == 1
+
+
+def test_diagram11_verify_says_declined_keeps_basket_and_allows_retry(
+    shopper: TestClient,
+    db: Session,
+    checkout: dict[str, Any],
+    fake_gateway: FakePaymentGateway,
+    pos_spy: POSSpy,
+) -> None:
+    # Verifying --> Declined: no webhook arrived, the provider reports the session expired.
+    fake_gateway.sessions[checkout["reference"]]["status"] = "expired"
+    body = shopper.get(f"/api/orders/{checkout['order_id']}").json()
+    assert body["payment_status"] == "declined"
+    assert body["can_retry_payment"] is True
+    assert fake_gateway.retrieve_calls == [checkout["reference"]]
+    assert order_of(db, checkout).payments[0].status == "declined"
+    assert basket_lines(shopper) == 1
+    assert pos_spy.submitted == []
+
+
+def test_diagram11_unresolved_payment_reconciled_to_declined(
+    shopper: TestClient,
+    db: Session,
+    checkout: dict[str, Any],
+    fake_gateway: FakePaymentGateway,
+    pos_spy: POSSpy,
+) -> None:
+    fake_gateway.unreachable = True
+    shopper.get(f"/api/orders/{checkout['order_id']}")
+    fake_gateway.unreachable = False
+    fake_gateway.sessions[checkout["reference"]]["status"] = "expired"
+
+    service = PaymentService(db, fake_gateway, pos_spy)
+    assert service.reconcile_unresolved() >= 1
+    order = order_of(db, checkout)
+    assert order.payment_status == "declined"
+    assert pos_spy.submitted == []
+    assert len(fake_gateway.create_calls) == 1  # reconciliation never charges
+    assert shopper.post(f"/api/orders/{checkout['order_id']}/payments").status_code == 201
+
+
 def test_unresolved_payment_resolved_by_late_webhook(
     shopper: TestClient, db: Session, checkout: dict[str, Any], fake_gateway: FakePaymentGateway
 ) -> None:

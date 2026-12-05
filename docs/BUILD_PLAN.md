@@ -139,6 +139,8 @@ Covers: FR14–FR17 · NFR8, NFR9 · UC-9, UC-10 · `diagrams/08` (checkout/paym
 - Settings: `PUBLIC_APP_URL`, `CHECKOUT_SESSION_MINUTES` (31: Stripe's minimum is 30); `sk_live_`/`rk_live_`/`pk_live_` keys are refused unless `ENVIRONMENT=production`.
 - 49 new tests in `tests/integration/test_phase4_{checkout,payments}.py` (fixtures in `tests/integration/conftest.py`); 311 pass, 1 skipped (the live Stripe test-mode test needs an `sk_test_` key). Not yet done: a real test-mode payment and `stripe listen` webhooks (no test keys or Stripe CLI on this machine), and `reconcile_unresolved` has no scheduler yet (Phase 5 reconciliation job).
 
+**Phase 4 notes (test step, 2026-12-05):** 3 tests added for diagram 11 branches that had none (unknown → verify called; Verifying → Declined; Unresolved → Declined by reconciliation). 314 pass, 1 skipped. NFR8 grep of code and logs found no card numbers. **Phase 4 not ticked:** the Stripe test-mode end-to-end payment (card 4242…) has not run, because `backend/.env` has no `sk_test_` key and the Stripe CLI isn't installed. To finish: add the test keys, run `test_fr17_live_stripe_test_mode_checkout_session`, then pay one hosted checkout with 4242 4242 4242 4242 while `stripe listen` forwards to `/api/payments/webhook`.
+
 **Done when:** a test-mode payment creates a paid order, a failed payment leaves the basket intact, and webhook tests pass.
 
 ---
