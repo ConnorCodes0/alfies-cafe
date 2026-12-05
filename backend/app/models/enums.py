@@ -57,3 +57,14 @@ class ManagerRole(StrEnum):
 
     MANAGER = "manager"
     ADMIN = "admin"
+
+
+class AdminAction(StrEnum):
+    """Admin actions checked one by one after login (diagrams/09 "Verify permission for
+    selected action"). The role -> action policy lives in ``app/services/auth.py``."""
+
+    MENU_VIEW = "menu.view"
+    MENU_ADD = "menu.add"
+    MENU_UPDATE = "menu.update"
+    MENU_DISABLE = "menu.disable"
+    MENU_DELETE = "menu.delete"

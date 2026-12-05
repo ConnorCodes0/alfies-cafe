@@ -1,18 +1,22 @@
 flowchart TD
     Start((Start)) --> Open["Manager opens protected administration interface"]
     Open --> Credentials["Manager enters credentials"]
-    Credentials --> Auth["Authenticate manager and check authorisation"]
-    Auth --> Authorised{"Authenticated and authorised?"}
+    Credentials --> Auth["Authenticate manager (rate-limited) and start admin session"]
+    Auth --> Authorised{"Authenticated?"}
     Authorised -->|No| Deny["Deny access and display message"] --> End((End))
     Authorised -->|Yes| Dashboard["Display administration dashboard"]
     Dashboard --> Action{"Select menu-management action"}
-    Action -->|Add| AddDetails["Enter new menu item details"] --> Add["Validate and add menu item"]
-    Action -->|Disable| SelectDisable["Select menu item to disable"] --> Disable["Disable item and mark unavailable to customers"]
-    Action -->|Remove| SelectDelete["Select item to permanently remove"] --> Prompt["Request deletion confirmation"]
+    Action --> Permitted{"Authorised for this action?"}
+    Permitted -->|No| DenyAction["Deny requested action (403)"] --> Continue
+    Permitted -->|"Yes: Add"| AddDetails["Enter new menu item details"] --> Add["Validate and add menu item"]
+    Permitted -->|"Yes: Edit"| SelectEdit["Select menu item and change details or price"] --> Edit["Validate and update menu item"]
+    Permitted -->|"Yes: Disable/Enable"| SelectDisable["Select menu item to disable or enable"] --> Disable["Set availability; disabled items stay visible but can't be ordered"]
+    Permitted -->|"Yes: Remove"| SelectDelete["Select item to remove"] --> Prompt["Request deletion confirmation"]
     Prompt --> Confirm{"Manager confirms deletion?"}
     Confirm -->|No| Cancel["Cancel deletion; retain menu item"] --> Continue
-    Confirm -->|Yes| Delete["Permanently delete menu item"]
+    Confirm -->|Yes| Delete["Soft-delete menu item: hide from customers, remove from open baskets, keep order history"]
     Add --> Save["Save changes and update customer-facing menu"]
+    Edit --> Save
     Disable --> Save
     Delete --> Save
     Save --> Continue{"Manage another item?"}

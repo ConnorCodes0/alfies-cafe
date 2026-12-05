@@ -103,6 +103,13 @@ class MenuRepository(Repository):
         self.db.flush()
         return item
 
+    def update_item(self, item: MenuItem, **changes: object) -> MenuItem:
+        """Apply already-validated field changes (the service validates them)."""
+        for field_name, value in changes.items():
+            setattr(item, field_name, value)
+        self.db.flush()
+        return item
+
     def soft_delete_item(self, item: MenuItem, *, when: datetime | None = None) -> None:
         """Hide an item everywhere without breaking order history. The service layer
         confirms the delete first (FR19) and removes the item from open baskets."""

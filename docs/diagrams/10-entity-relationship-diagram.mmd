@@ -11,6 +11,7 @@ erDiagram
     CUSTOMER_ORDER ||--o{ PAYMENT : has
     ORDER_ITEM ||--o| ITEM_RATING : rated_by
     MENU_ITEM ||--o{ ITEM_RATING : receives
+    MANAGER ||--o{ ADMIN_SESSION : logs_in_via
     CAFE_TABLE {
       int table_id PK
       varchar qr_reference UK
@@ -79,6 +80,13 @@ erDiagram
       varchar username UK
       varchar credential_hash
       varchar role "manager/admin"
+    }
+    ADMIN_SESSION {
+      varchar token_hash PK "SHA-256 of the cookie token"
+      int manager_id FK
+      timestamptz created_at
+      timestamptz last_seen_at "idle timeout"
+      timestamptz expires_at "absolute expiry"
     }
     PAYMENT {
       int payment_id PK

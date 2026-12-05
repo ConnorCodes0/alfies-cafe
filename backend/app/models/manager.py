@@ -1,5 +1,7 @@
 """Manager entity (data dictionary #37-40; FR18-FR19, NFR7)."""
 
+from collections.abc import Collection, Mapping
+
 from sqlalchemy import CheckConstraint, String
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,6 +20,11 @@ class Manager(Base):
     role: Mapped[str] = mapped_column(
         String(50), default=ManagerRole.MANAGER.value, server_default=ManagerRole.MANAGER.value
     )
+
+    def is_authorised(self, action: str, policy: Mapping[str, Collection[str]]) -> bool:
+        """``Manager.isAuthorised(action)`` (diagrams/06, 09): is this manager's role allowed
+        to perform ``action`` under the given policy? Unknown actions are never allowed."""
+        return self.role in policy.get(str(action), ())
 
     def __repr__(self) -> str:
         # Keep the hash out of logs and tracebacks.

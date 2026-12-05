@@ -69,3 +69,78 @@ class ItemNotInBasket(DomainError):
 class InvalidQuantity(DomainError):
     code = "quantity_out_of_range"
     message = "Quantity must be between 1 and 99."
+
+
+# --- Admin area (Phase 3: FR18, FR19, NFR7, UC-11 to UC-14) ---
+
+
+class AuthRequired(DomainError):
+    """Check 1 (diagrams/09): no valid admin session - not logged in, expired or idle."""
+
+    code = "auth_required"
+    message = "Please log in to the admin area."
+
+
+class InvalidCredentials(DomainError):
+    """Login failed. Deliberately generic: it never says whether the username exists."""
+
+    code = "invalid_credentials"
+    message = "The username or password is incorrect."
+
+
+class TooManyAttempts(DomainError):
+    """Login rate limit reached (NFR7)."""
+
+    code = "too_many_attempts"
+    message = "Too many failed login attempts. Please wait and try again."
+
+    def __init__(self, retry_after: int) -> None:
+        super().__init__()
+        self.retry_after = max(1, retry_after)
+
+
+class Forbidden(DomainError):
+    """Check 2 (diagrams/09): logged in, but the role may not perform this action."""
+
+    code = "forbidden"
+    message = "You don't have permission to do that."
+
+
+class OriginNotAllowed(DomainError):
+    """CSRF protection: a write came from a page on another origin."""
+
+    code = "origin_not_allowed"
+    message = "This request came from a site that isn't allowed."
+
+
+class JsonRequired(DomainError):
+    """CSRF protection: admin writes must be sent as JSON."""
+
+    code = "json_required"
+    message = "Admin requests must be sent as JSON."
+
+
+class InvalidMenuItem(DomainError):
+    """A required field is blank or a value is not allowed (UC-12)."""
+
+    code = "invalid_menu_item"
+    message = "Some of the menu item details are missing or not valid."
+
+
+class InvalidPrice(DomainError):
+    code = "invalid_price"
+    message = "Price must be a number of pounds and pence, zero or more (e.g. 3.50)."
+
+
+class ConfirmationRequired(DomainError):
+    """FR19: a delete was sent without the confirmation step."""
+
+    code = "confirmation_required"
+    message = "Please confirm the deletion before the item is removed."
+
+
+class ConfirmationInvalid(DomainError):
+    """FR19: the confirmation token is wrong, expired, or for another item or manager."""
+
+    code = "confirmation_invalid"
+    message = "That deletion confirmation has expired or isn't valid. Please try again."

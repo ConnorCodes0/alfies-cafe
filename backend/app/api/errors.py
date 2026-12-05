@@ -11,16 +11,26 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.services.errors import (
+    AuthRequired,
+    ConfirmationInvalid,
+    ConfirmationRequired,
     DomainError,
+    Forbidden,
     InvalidCategory,
+    InvalidCredentials,
+    InvalidMenuItem,
+    InvalidPrice,
     InvalidQuantity,
     InvalidTableReference,
     ItemNotFound,
     ItemNotInBasket,
     ItemUnavailable,
+    JsonRequired,
+    OriginNotAllowed,
     SessionExpired,
     SessionNotFound,
     SessionRequired,
+    TooManyAttempts,
 )
 
 STATUS_FOR_ERROR: dict[type[DomainError], int] = {
@@ -33,6 +43,17 @@ STATUS_FOR_ERROR: dict[type[DomainError], int] = {
     ItemUnavailable: status.HTTP_409_CONFLICT,
     ItemNotInBasket: status.HTTP_404_NOT_FOUND,
     InvalidQuantity: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    # Admin area (Phase 3): 401 = not logged in, 403 = logged in without permission.
+    AuthRequired: status.HTTP_401_UNAUTHORIZED,
+    InvalidCredentials: status.HTTP_401_UNAUTHORIZED,
+    TooManyAttempts: status.HTTP_429_TOO_MANY_REQUESTS,
+    Forbidden: status.HTTP_403_FORBIDDEN,
+    OriginNotAllowed: status.HTTP_403_FORBIDDEN,
+    JsonRequired: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    InvalidMenuItem: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidPrice: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ConfirmationRequired: status.HTTP_428_PRECONDITION_REQUIRED,
+    ConfirmationInvalid: status.HTTP_409_CONFLICT,
 }
 
 
@@ -46,7 +67,10 @@ async def domain_error_handler(_request: Request, exc: Exception) -> JSONRespons
         (code for cls, code in STATUS_FOR_ERROR.items() if isinstance(exc, cls)),
         status.HTTP_400_BAD_REQUEST,
     )
-    return JSONResponse(status_code=status_code, content=error_body(exc.code, exc.message))
+    headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, TooManyAttempts) else None
+    return JSONResponse(
+        status_code=status_code, content=error_body(exc.code, exc.message), headers=headers
+    )
 
 
 async def validation_error_handler(_request: Request, exc: Exception) -> JSONResponse:

@@ -52,6 +52,22 @@ class BasketRepository(Repository):
         basket.items.remove(line)
         self.db.flush()
 
+    def list_containing_item(self, item_id: int) -> list[Basket]:
+        """Baskets with a line for ``item_id``, locked (``FOR UPDATE``) so a menu-item delete
+        and a customer's basket change don't interleave (FR19, NFR2)."""
+        query = (
+            select(Basket)
+            .where(
+                Basket.basket_id.in_(
+                    select(BasketItem.basket_id).where(BasketItem.item_id == item_id)
+                )
+            )
+            .order_by(Basket.basket_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(self.db.scalars(query))
+
     def save_total(self, basket: Basket, total: Decimal) -> None:
         basket.total = total
         self.db.flush()

@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-env-file"
     session_expiry_minutes: int = 180
 
+    # Admin sessions (NFR7, Open question 16): absolute and idle limits.
+    admin_session_hours: int = 8
+    admin_idle_minutes: int = 30
+    # Login rate limit: this many failures per username+IP within the window -> 429.
+    admin_login_max_failures: int = 5
+    admin_login_window_minutes: int = 15
+    # Lifetime of the delete confirmation token (FR19, UC-13).
+    admin_delete_confirmation_seconds: int = 300
+
     # Seed script (python -m app.data.seed): the manager account it creates. The password
     # is only ever stored as an Argon2 hash; the seed refuses to run without one.
     seed_manager_username: str = "manager"
