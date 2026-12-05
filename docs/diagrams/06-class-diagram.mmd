@@ -119,11 +119,27 @@ classDiagram
       -datetime lastSeenAt
       -datetime expiresAt
     }
+    class OrderService {
+      +createOrder(session, details) CheckoutAttempt
+      +retryPayment(session, orderID) CheckoutAttempt
+      +getOrder(session, orderID) Order
+    }
     class PaymentService {
-      +processPayment(order) void
+      +processPayment(order) CheckoutAttempt
       +handlePaymentResult(result) void
+      +verifyPayment(payment) String
+      +settleOpenAttempt(payment) String
+      +reconcileUnresolved() int
+    }
+    class PaymentGateway {
+      <<interface>>
+      +createCheckout(amount, orderID, paymentID, idempotencyKey) CheckoutStarted
+      +retrieve(reference) PaymentResult
+      +expire(reference) PaymentResult
+      +parseWebhook(payload, signature) WebhookEvent
     }
     class POSService {
+      <<interface>>
       +submitPaidOrder(order) void
     }
     Menu "1" o-- "0..*" MenuItem : contains
@@ -139,6 +155,10 @@ classDiagram
     Order "1" --> "0..*" Payment : has
     OrderItem "1" --> "0..1" ItemRating : rated by
     ItemRating "*" --> "1" MenuItem : rates
+    OrderService ..> Basket : creates order from
+    OrderService ..> PaymentService : starts payment
     PaymentService ..> Order : processes payment
     PaymentService ..> Payment : records
+    PaymentService ..> PaymentGateway : Stripe Checkout (test mode)
+    PaymentService ..> POSService : paid orders only
     POSService ..> Order : submits paid order

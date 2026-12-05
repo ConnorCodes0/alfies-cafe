@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.data.database import get_db
+from app.integrations.payment import PaymentGateway, StripePaymentGateway
+from app.integrations.pos import DeferredPOSService, POSService
 from app.models import AdminAction, CustomerSession, Manager
 from app.services.auth import (
     DEFAULT_POLICY,
@@ -17,6 +19,7 @@ from app.services.auth import (
     get_login_rate_limiter,
 )
 from app.services.errors import JsonRequired, OriginNotAllowed, SessionRequired
+from app.services.orders import OrderService, PaymentService
 from app.services.qr_table import CustomerSessionService
 
 SESSION_COOKIE = "alfies_session"
@@ -38,6 +41,35 @@ def get_current_session(db: DbSession, session_token: SessionCookie = None) -> C
 
 
 CurrentSession = Annotated[CustomerSession, Depends(get_current_session)]
+
+
+# --- Payment provider and POS (Phase 4). Tests override these with fakes. ---
+
+
+def get_payment_gateway() -> PaymentGateway:
+    settings = get_settings()
+    return StripePaymentGateway(settings.stripe_secret_key, settings.stripe_webhook_secret)
+
+
+def get_pos_service() -> POSService:
+    """Phase 4 leaves the POS hook empty; Phase 5 returns the real adapter."""
+    return DeferredPOSService()
+
+
+Gateway = Annotated[PaymentGateway, Depends(get_payment_gateway)]
+POS = Annotated[POSService, Depends(get_pos_service)]
+
+
+def get_order_service(db: DbSession, gateway: Gateway, pos: POS) -> OrderService:
+    return OrderService(db, gateway, pos)
+
+
+def get_payment_service(db: DbSession, gateway: Gateway, pos: POS) -> PaymentService:
+    return PaymentService(db, gateway, pos)
+
+
+OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]
+PaymentServiceDep = Annotated[PaymentService, Depends(get_payment_service)]
 
 
 # --- Admin area (NFR7). All auth logic is in AuthService; these only wire it up. ---
@@ -107,11 +139,15 @@ __all__ = [
     "CurrentManager",
     "CurrentSession",
     "DbSession",
+    "OrderServiceDep",
+    "PaymentServiceDep",
     "SessionCookie",
     "get_auth_service",
     "get_current_manager",
     "get_current_session",
     "get_db",
+    "get_payment_gateway",
+    "get_pos_service",
     "get_permission_policy",
     "require_json_write",
     "require_permission",

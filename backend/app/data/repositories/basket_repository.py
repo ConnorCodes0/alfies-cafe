@@ -68,6 +68,12 @@ class BasketRepository(Repository):
         )
         return list(self.db.scalars(query))
 
+    def clear(self, basket: Basket) -> None:
+        """Remove every line (used once the basket's order is paid)."""
+        basket.items.clear()
+        basket.total = Decimal("0.00")
+        self.db.flush()
+
     def save_total(self, basket: Basket, total: Decimal) -> None:
         basket.total = total
         self.db.flush()

@@ -6,7 +6,7 @@ Defaults are safe for local development only.
 
 from functools import lru_cache
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,10 +44,25 @@ class Settings(BaseSettings):
     # Presentation layer origin(s) allowed to call the API (React dev server by default).
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # External payment provider (Stripe test mode) - used from Step 9.
+    # External payment provider (Stripe test mode, Phase 4). Hosted Checkout Sessions.
     stripe_secret_key: str = ""
     stripe_publishable_key: str = ""
     stripe_webhook_secret: str = ""
+    # How long a Stripe Checkout page stays payable. Stripe's minimum is 30 minutes; the
+    # extra minute keeps us clear of it when clocks differ slightly.
+    checkout_session_minutes: int = 31
+
+    # Customer frontend address, used for the Stripe return URLs.
+    public_app_url: str = "http://localhost:5173"
+
+    @model_validator(mode="after")
+    def _no_live_keys_outside_production(self) -> "Settings":
+        """Never use live Stripe keys while developing or testing (NFR8)."""
+        live = self.stripe_secret_key.startswith(("sk_live_", "rk_live_"))
+        live = live or self.stripe_publishable_key.startswith("pk_live_")
+        if live and self.environment != "production":
+            raise ValueError("Live Stripe keys are only allowed when ENVIRONMENT=production")
+        return self
 
 
 @lru_cache

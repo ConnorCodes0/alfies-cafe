@@ -15,6 +15,10 @@ class DomainError(Exception):
             self.message = message
         super().__init__(self.message)
 
+    def extra(self) -> dict[str, object]:
+        """Extra JSON fields for the error body (never personal data, NFR12)."""
+        return {}
+
 
 class InvalidTableReference(DomainError):
     """The scanned QR reference doesn't match any table (FR1, diagrams/03, 07)."""
@@ -144,3 +148,91 @@ class ConfirmationInvalid(DomainError):
 
     code = "confirmation_invalid"
     message = "That deletion confirmation has expired or isn't valid. Please try again."
+
+
+# --- Checkout and payment (Phase 4: FR14-FR17, NFR8, NFR9, diagrams/03, 08) ---
+
+
+class BasketEmpty(DomainError):
+    """FR14: an empty basket can't be checked out."""
+
+    code = "basket_empty"
+    message = "Your basket is empty. Add something from the menu before checking out."
+
+
+class BasketInvalid(DomainError):
+    """diagrams/03: the final check before payment failed; send the customer back to the
+    basket with the reasons."""
+
+    code = "basket_invalid"
+    message = "Some items in your basket can't be ordered right now. Please review your basket."
+
+    def __init__(self, problems: list[dict[str, object]]) -> None:
+        super().__init__()
+        self.problems = problems
+
+    def extra(self) -> dict[str, object]:
+        return {"problems": self.problems}
+
+
+class InvalidCustomerDetails(DomainError):
+    """Name and email are required, phone is optional (client Q1); notes are limited."""
+
+    code = "invalid_customer_details"
+    message = "Please check your details: a name and a valid email address are required."
+
+    def __init__(self, fields: list[str]) -> None:
+        super().__init__()
+        self.fields = fields
+
+    def extra(self) -> dict[str, object]:
+        # Field names only, never the values (NFR12).
+        return {"fields": self.fields}
+
+
+class OrderNotFound(DomainError):
+    """Unknown order, or an order belonging to another customer session."""
+
+    code = "order_not_found"
+    message = "That order could not be found."
+
+
+class OrderAlreadyPaid(DomainError):
+    code = "order_already_paid"
+    message = "This order has already been paid."
+
+    def __init__(self, order_id: int | None = None) -> None:
+        super().__init__()
+        self.order_id = order_id
+
+    def extra(self) -> dict[str, object]:
+        return {} if self.order_id is None else {"order_id": self.order_id}
+
+
+class PaymentInProgress(DomainError):
+    """The provider is still settling an earlier attempt: don't start another one."""
+
+    code = "payment_in_progress"
+    message = "Your payment is still being processed. Please wait a moment and check again."
+
+
+class PaymentUnresolved(DomainError):
+    """diagrams/08: the outcome is unknown. Never charge again automatically."""
+
+    code = "payment_unresolved"
+    message = (
+        "We couldn't confirm your payment yet, so we won't take another one. "
+        "Please speak to a member of staff."
+    )
+
+
+class PaymentUnavailable(DomainError):
+    """The payment provider can't be reached (or isn't configured). Nothing was charged."""
+
+    code = "payment_unavailable"
+    message = "Card payments are unavailable right now. Nothing has been charged; please try again."
+
+
+class InvalidWebhookSignature(DomainError):
+    code = "invalid_signature"
+    message = "The webhook signature is not valid."
