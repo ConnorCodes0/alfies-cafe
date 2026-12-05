@@ -145,7 +145,7 @@ Covers: FR14–FR17 · NFR8, NFR9 · UC-9, UC-10 · `diagrams/08` (checkout/paym
 
 ---
 
-## Phase 5 — POS integration & notifications
+## Phase 5 — POS integration & notifications ✅
 
 Covers: FR20 · UC-15 · client Q9, Q12 · `diagrams/08`.
 
@@ -159,6 +159,8 @@ Covers: FR20 · UC-15 · client Q9, Q12 · `diagrams/08`.
 - [x] Confirmation email with a digital receipt, sent once the POS confirms the order (client Q9, `diagrams/03`, `08`). Pick the email provider (Open question 6) — SMTP behind `EmailService`; production provider in Phase 10
 
 **Progress notes (implement step):** `POSClient` (vendor adapter: `StubPOSClient` chosen by `POS_PROVIDER=stub`/`POS_STUB_MODE`, `FakePOSClient` for tests) and `POSDeliveryService` (`app/services/pos_delivery.py`, the `POSService`). `PaymentService._mark_paid` now only queues the order; `deliver_paid_orders()` sends it to the POS **after** the payment commit. Payload = `order_id` (idempotency key `alfies-order-{id}`), table number/reference, items, quantities, snapshotted unit prices, total, notes, customer name (no email/phone). `sent` + attempt committed before the call; ack → `confirmed` + receipt; outage/timeout → `pending`; rejected or `POS_MAX_ATTEMPTS` reached → `failed`. Retry/reconciliation job `app/jobs/reconcile.py` (APScheduler in the FastAPI lifespan every `POS_RETRY_SECONDS`, or `python -m app.jobs.reconcile`): exponential backoff, `SKIP LOCKED`, stale `sent` retried, then unresolved payments re-checked and failed receipts resent. Receipts: `ReceiptService` + `EmailService` (`console` default, `smtp` + opt-in Mailpit profile in docker-compose). Admin: `GET /api/admin/orders/undelivered`, `POST /api/admin/orders/{id}/pos-retry`, `GET /api/admin/reconciliation` (`orders.view` / `orders.retry`). `GET /api/orders/{id}` now returns `status_message` ("Payment succeeded, POS processing pending."). Tests: `tests/integration/test_phase5_{pos,receipts}.py` (40 tests); full suite 363 passed, 1 skipped.
+
+**Phase 5 notes (test step, 2026-12-05):** 2 tests added for gaps: the retry job run twice with a recovered `StubPOSClient` sends once and sends one receipt; max retries exceeded flags `needs_staff` on the reconciliation report (job and admin API). Every POS/receipt branch of `diagrams/03` and `08` has a test. 365 pass, 1 skipped; ruff clean; frontend 1/1. **Ticked against the stub** ("Done when" allows the stub). The real POS adapter and Open question 5 stay open until the café's POS vendor is known.
 
 **Done when:** a paid order shows up in the POS (or stub) with the table number, and a POS outage doesn't lose the order.
 

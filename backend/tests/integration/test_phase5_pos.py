@@ -322,6 +322,70 @@ def test_nfr9_max_attempts_marks_failed_and_stops_retrying(
     assert len(fake_pos.calls) == 3
 
 
+def test_nfr9_retry_job_run_twice_with_recovered_stub_pos_sends_once(
+    db: Session, paid_order: Order
+) -> None:
+    stub = StubPOSClient("fail")
+    sent: list[POSOrderPayload] = []
+    real_send = stub.send_order
+
+    def counting_send(payload: POSOrderPayload) -> Any:
+        sent.append(payload)
+        return real_send(payload)
+
+    stub.send_order = counting_send  # type: ignore[method-assign]
+    email = FakeEmailService()
+    gateway = FakePaymentGateway()
+    s = settings(pos_provider="stub")
+
+    def backdate() -> None:
+        order = order_of(db, paid_order.order_id)
+        order.pos_last_attempt_at = datetime.now(UTC) - timedelta(hours=1)
+        db.commit()
+
+    backdate()
+    run_once(db, gateway=gateway, pos_client=stub, email=email, settings=s)
+    assert order_of(db, paid_order.order_id).pos_status == "pending"  # stub still down
+    assert email.sent == []
+
+    stub.mode = StubPOSClient("succeed").mode  # the POS recovers
+    backdate()
+    first = run_once(db, gateway=gateway, pos_client=stub, email=email, settings=s)
+    second = run_once(db, gateway=gateway, pos_client=stub, email=email, settings=s)
+
+    assert first.pos_confirmed == 1
+    assert second.pos_confirmed == 0
+    assert order_of(db, paid_order.order_id).pos_status == "confirmed"
+    assert len(sent) == 2  # one failed attempt, one successful; the second run sends nothing
+    assert len(stub.orders) == 1
+    assert len(email.sent) == 1  # exactly one receipt
+
+
+def test_nfr9_max_retries_flags_order_on_reconciliation_report(
+    db: Session, paid_order: Order, fake_pos: FakePOSClient, admin: TestClient
+) -> None:
+    clock = Clock()
+    service = delivery(db, fake_pos, clock=clock, pos_max_attempts=3)
+    fake_pos.default = "fail"
+    for _ in range(3):
+        clock.advance(10_000)
+        service.retry_undelivered()
+    assert order_of(db, paid_order.order_id).pos_status == "failed"
+
+    rows = [
+        o
+        for o in build_report(db, settings()).undelivered_orders
+        if o.order_id == paid_order.order_id
+    ]
+    assert len(rows) == 1
+    assert rows[0].needs_staff is True
+
+    body = admin.get("/api/admin/reconciliation").json()
+    flagged = [o for o in body["undelivered_orders"] if o["order_id"] == paid_order.order_id]
+    assert len(flagged) == 1
+    assert flagged[0]["needs_staff"] is True
+
+
 def test_nfr9_retry_after_lost_acknowledgement_creates_no_duplicate_pos_order(
     pos_shopper: TestClient,
     db: Session,
