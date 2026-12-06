@@ -202,14 +202,14 @@ Covers: NFR3–NFR6, NFR10, NFR11.
 
 ## Phase 8 — Admin frontend
 
-- [ ] Login page
-- [ ] Menu item table with enable/disable toggles
-- [ ] Add/edit item form with validation
-- [ ] Delete with a confirmation dialog
-- [ ] Logout / session expiry
-- [ ] Backend (from Phase 6 review): add `categories: [{code, label}]` to `GET /api/admin/menu-items` for the add/edit form's category select; fall back to the 6 fixed codes until then (Open question 20)
-- [ ] Backend (from Phase 6 review): add `table_number` to `UnresolvedPaymentOut` in `GET /api/admin/reconciliation`, or drop the table from that row in the "Orders needing attention" wireframe (`ui-design.md` §7.5)
-- [ ] (Optional) "Orders needing attention" page `/admin/orders` using the Phase 5 endpoints (`ui-design.md` §7.5)
+- [x] Login page
+- [x] Menu item table with enable/disable toggles
+- [x] Add/edit item form with validation
+- [x] Delete with a confirmation dialog
+- [x] Logout / session expiry
+- [x] Backend (from Phase 6 review): add `categories: [{code, label}]` to `GET /api/admin/menu-items` for the add/edit form's category select; fall back to the 6 fixed codes until then (Open question 20)
+- [x] Backend (from Phase 6 review): add `table_number` to `UnresolvedPaymentOut` in `GET /api/admin/reconciliation`, or drop the table from that row in the "Orders needing attention" wireframe (`ui-design.md` §7.5)
+- [x] (Optional) "Orders needing attention" page `/admin/orders` using the Phase 5 endpoints (`ui-design.md` §7.5)
 
 ---
 
@@ -265,6 +265,7 @@ Found while reading the design. Resolve these with the client or the team and re
 | 20 | Phase 6 UI decisions: disabled items (Q5 vs Q11), categories, admin category list, table number on confirmation | Phase 6 readiness report §2, §4 | Disabled items stay **visible** with a text "Unavailable" badge + icon, greyed image and no Add button (Q5, `diagrams/04`); Q11's "hidden" is read as "can't be ordered". Soft-deleted items stay hidden. Customer menu: "All" + the 6 categories as scrolling chips, empty categories hidden. Admin form: Phase 8 adds `categories: [{code,label}]` to `GET /api/admin/menu-items`, falling back to the fixed 6 codes. `table_number` on `OrderOut` is optional; the confirmation falls back to the session's table number. (auto-decided by orchestrator, review) |
 | 21 | Branding, breakpoints and CSS approach (no brand assets supplied) | Phase 6 readiness report §4 | Placeholder palette in CSS variables (`frontend/src/styles/tokens.css`): coffee brown `#6B4226`, cream `#FFF8F0`, success `#2E7D32`, system font stack, WCAG AA contrast; swap when the café supplies branding. Breakpoints: < 600 px one column + sticky basket bar, 600–1024 px two columns, > 1024 px 3–4 columns + basket side panel. Plain CSS modules + variables, no UI component library (NFR3). Design doc: `docs/ui-design.md`, flow `docs/diagrams/12-screen-flow.mmd`. (auto-decided by orchestrator, review) |
 | 22 | Phase 7 frontend structure, API gaps and Stripe on the client (the implement prompt referred to the readiness report's recommendations) | Phase 7 readiness report (`build-logs/phase-07/01-readiness.md`) | Used the readiness report. Backend: `BasketOut.can_checkout` computed in the service (FR14 stays server-side); `POST /api/orders/{id}/ratings` + `is_rated` built now (`RatingService`); no `table_number` on `OrderOut` (header uses the session's). Frontend: `react-router-dom` `createBrowserRouter` (`src/routes.tsx`), React Context + `useState` for session/basket/toast (no state library), Vite dev proxy `/api` → `localhost:8000` (same-origin cookie). No Stripe.js: `window.location.assign(checkout_url)` to hosted Checkout (NFR8). Deviations: API types are **hand-written** (`src/api/types.ts`) because `openapi-typescript` doesn't support TypeScript 6; `src/api/types.test.ts` compares every field list with `backend/openapi.json` (regenerate with `python -m app.export_openapi`). Styles are plain global CSS (`src/styles/app.css` + `tokens.css`), not CSS modules. Rating input selects a star and then "Send rating" (not submit-on-tap) so keyboard arrow keys can't send a rating by accident. If a QR landing is the first page loaded, the cookie check is skipped (the new session would otherwise be overwritten by a slower check). Stripe cancel (`/basket?order={id}`) shows "Payment not completed" with a link to the order. (auto-decided by orchestrator, review) |
+| 23 | Phase 8 admin frontend structure and API gaps (the implement prompt referred to the readiness report's recommendations) | Phase 8 readiness report (`build-logs/phase-08/01-readiness.md`) | Used the readiness report. Backend: `GET /api/admin/menu-items` now returns `categories: [{code, label}]` (built from `MenuCategory` + `CATEGORY_LABELS`; the form keeps a fixed-6 fallback), and `UnresolvedPaymentOut` gains `table_number` (from the order; no schema change, so `diagrams/10` is unchanged). Frontend: `/admin` routes have their own `AdminRoot` (toast + `AdminAuthProvider`) and never load the customer session/basket; `AdminLayout` guards them (`GET /api/admin/me`: 401 → `/admin/login`, 403 → "Not authorised"). Any 401 `auth_required` mid-use goes to login with "Your session has ended, please log in again"; no client-side timer (the server decides expiry). `ApiError.retryAfter` reads `Retry-After` for the 429 "m:ss" countdown. Edit has no single-item GET, so it loads the list and picks the item (missing → "This item no longer exists"). The delete token is held only in the modal; 409/428 → "This confirmation expired. Please confirm again." and a fresh token is fetched silently. The optional `/admin/orders` page is built (one `GET /reconciliation` call; [Retry POS] per order; the items page badge uses `GET /orders/undelivered` and hides itself on any error). Deviations from `ui-design.md` §7.3: Description and Image URL are marked required (*) because the backend requires them; "Discard changes?" uses `window.confirm` on the in-app Cancel/← Items buttons only (browser back isn't blocked). Price stays a string end to end ("2.5" is sent as "2.50", padded without float arithmetic). (auto-decided by orchestrator, review) |
 
 ---
 

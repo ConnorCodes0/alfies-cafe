@@ -953,3 +953,334 @@ img {
     max-width: 640px;
   }
 }
+
+/* ---------- Admin (Phase 8, ui-design §7) ---------- */
+
+.admin-nav {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.admin-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+}
+
+.app-header .admin-nav__link.active {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin-header__user {
+  font-weight: 600;
+}
+
+.app-header .button--secondary {
+  border-color: var(--color-on-primary);
+  color: var(--color-on-primary);
+}
+
+.app-header .button--secondary:hover {
+  background: var(--color-primary-dark);
+  color: var(--color-on-primary);
+}
+
+.button--danger {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-primary);
+}
+
+.button--danger:hover {
+  border-color: #8c1d17;
+  background: #8c1d17;
+}
+
+.button--danger-outline {
+  border-color: var(--color-error);
+  background: transparent;
+  color: var(--color-error);
+}
+
+.button--danger-outline:hover {
+  border-color: var(--color-error);
+  background: var(--color-error-bg);
+}
+
+.admin-login h1 {
+  text-align: center;
+}
+
+.password-input {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.password-input__toggle {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 2px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.password-input__toggle[aria-pressed='true'] {
+  background: var(--color-info-bg);
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.admin-toolbar__filter {
+  min-width: 200px;
+}
+
+.input--short {
+  max-width: 12rem;
+}
+
+.field--checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+}
+
+.field--checkbox input {
+  width: 24px;
+  height: 24px;
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.admin-image-preview {
+  max-width: 200px;
+  max-height: 150px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+/* Item list: stacked cards on phones, a table from 600 px. */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.admin-table tr {
+  display: block;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.admin-table th,
+.admin-table td {
+  display: block;
+  padding: var(--space-1) 0;
+  text-align: left;
+}
+
+.admin-table td[data-label]::before {
+  content: attr(data-label) ': ';
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.admin-table__row--off .admin-table__name {
+  color: var(--color-unavailable);
+}
+
+.admin-table__hidden {
+  color: var(--color-unavailable);
+  font-size: 0.875rem;
+}
+
+.admin-table td.admin-table__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (min-width: 600px) {
+  .admin-table thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .admin-table tr {
+    display: table-row;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .admin-table th,
+  .admin-table td,
+  .admin-table td.admin-table__actions {
+    display: table-cell;
+    padding: var(--space-2);
+    vertical-align: middle;
+  }
+
+  .admin-table td[data-label]::before {
+    content: none;
+  }
+
+  .admin-table td.admin-table__actions {
+    white-space: nowrap;
+  }
+
+  .admin-table__actions > * + * {
+    margin-left: var(--space-2);
+  }
+}
+
+/* On/off switch: the state is also written as On/Off (not colour alone). */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toggle__switch {
+  position: relative;
+  width: 52px;
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.toggle__switch::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 52px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--color-muted);
+  border-radius: 12px;
+  background: var(--color-unavailable-bg);
+}
+
+.toggle__switch--on::before {
+  border-color: var(--color-success);
+  background: var(--color-success);
+}
+
+.toggle__thumb {
+  position: absolute;
+  top: 14px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-muted);
+  transition: left 0.15s;
+}
+
+.toggle__switch--on .toggle__thumb {
+  left: 32px;
+  background: var(--color-surface);
+}
+
+.toggle__switch:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.toggle__text {
+  min-width: 2.5em;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle__thumb {
+    transition: none;
+  }
+}
+
+/* Delete confirmation modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgb(0 0 0 / 50%);
+}
+
+.modal {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Orders needing attention */
+.admin-section {
+  margin-bottom: var(--space-4);
+}
+
+.admin-order {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-order__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.admin-order__items {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-4);
+}
+
+.admin-order__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

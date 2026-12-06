@@ -63,8 +63,23 @@ class AdminMenuItemOut(BaseModel):
         )
 
 
+class CategoryOptionOut(BaseModel):
+    """One option for the add/edit form's category select (Open question 20)."""
+
+    code: str
+    label: str
+
+
+def category_options() -> list[CategoryOptionOut]:
+    return [
+        CategoryOptionOut(code=category.value, label=CATEGORY_LABELS[category])
+        for category in MenuCategory
+    ]
+
+
 class AdminMenuItemList(BaseModel):
     items: list[AdminMenuItemOut]
+    categories: list[CategoryOptionOut]
 
 
 class MenuItemCreate(BaseModel):

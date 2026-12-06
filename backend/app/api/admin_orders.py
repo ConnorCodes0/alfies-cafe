@@ -5,7 +5,7 @@
 - ``GET  /api/admin/reconciliation``       unresolved payments + undelivered orders
 
 Every route needs a manager session and the ``orders.view`` / ``orders.retry``
-permission (NFR7). The admin UI for these comes in Phase 8.
+permission (NFR7). The admin UI is ``/admin/orders`` (Phase 8, ui-design.md §7.5).
 """
 
 from typing import Annotated
@@ -74,6 +74,7 @@ def reconciliation_report(_manager: CanViewOrders, db: DbSession) -> Reconciliat
         UnresolvedPaymentOut(
             payment_id=p.payment_id,
             order_id=p.order_id,
+            table_number=p.order.table_id,
             amount=p.amount,
             provider_reference=p.provider_reference,
             created_at=p.created_at,

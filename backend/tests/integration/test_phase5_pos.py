@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.data.repositories import ManagerRepository
+from app.data.repositories import ManagerRepository, PaymentRepository
 from app.integrations.email import FakeEmailService
 from app.integrations.payment import FakePaymentGateway
 from app.integrations.pos import (
@@ -25,7 +25,7 @@ from app.integrations.pos import (
     StubPOSClient,
 )
 from app.jobs.reconcile import build_report, run_once
-from app.models import MenuItem, Order, Payment
+from app.models import MenuItem, Order, Payment, PaymentStatus
 from app.services.errors import OrderNotPaid
 from app.services.notifications import ReceiptService
 from app.services.pos_delivery import (
@@ -599,6 +599,23 @@ def test_uc15_admin_reconciliation_report(paid_order: Order, admin: TestClient) 
     body = response.json()
     assert "unresolved_payments" in body
     assert paid_order.order_id in [o["order_id"] for o in body["undelivered_orders"]]
+
+
+def test_uc15_reconciliation_unresolved_payment_shows_table_number(
+    paid_order: Order, admin: TestClient, db: Session
+) -> None:
+    """Phase 8: the "Orders needing attention" page shows the table for each payment."""
+    unresolved = PaymentRepository(db).add(
+        paid_order, amount=paid_order.total, idempotency_key="phase8-unresolved"
+    )
+    unresolved.status = PaymentStatus.UNRESOLVED.value
+    db.flush()
+
+    body = admin.get("/api/admin/reconciliation").json()
+    row = next(p for p in body["unresolved_payments"] if p["payment_id"] == unresolved.payment_id)
+    assert row["order_id"] == paid_order.order_id
+    assert row["table_number"] == paid_order.table_id
+    assert "customer_email" not in row  # NFR12
 
 
 def test_nfr7_pos_admin_routes_need_login(pos_api: TestClient) -> None:
