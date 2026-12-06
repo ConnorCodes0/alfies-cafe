@@ -81,6 +81,8 @@ export function SessionProvider({ children, skipInitialCheck = false }: Props) {
   }, [])
 
   useEffect(() => {
+    // Syncing with the server: state only changes after the request's `await`.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!skipInitialCheck) void refresh()
     const onOnline = () => void refresh()
     window.addEventListener('online', onOnline)

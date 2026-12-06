@@ -42,6 +42,8 @@ export function BasketProvider({ children }: { children: ReactNode }) {
 
   // Load (or reload) whenever the session is (re)confirmed: first load, rescan, reconnect.
   useEffect(() => {
+    // Syncing with the server: state only changes after the request's `await`.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (sessionStatus === 'active') void refresh()
   }, [sessionStatus, revision, refresh])
 

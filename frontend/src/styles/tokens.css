@@ -1,0 +1,38 @@
+/*
+ * Placeholder branding (ui-design.md §2). Real branding is a one-file swap.
+ * Contrast targets are checked in Phase 9 (NFR10, WCAG 2.2 AA).
+ */
+:root {
+  --color-primary: #6b4226;
+  --color-primary-dark: #4e2f1a;
+  --color-on-primary: #ffffff;
+  --color-bg: #fff8f0;
+  --color-surface: #ffffff;
+  --color-text: #2b1d14;
+  --color-muted: #5f5047;
+  --color-border: #d9cbbd;
+  --color-success: #2e7d32;
+  --color-success-bg: #e6f4e7;
+  --color-warning-bg: #fff3cd;
+  --color-warning-text: #664d03;
+  --color-info-bg: #e8f0fb;
+  --color-info-text: #1c3d6e;
+  --color-error: #b3261e;
+  --color-error-bg: #fbe9e7;
+  --color-unavailable: #6b6b6b;
+  --color-unavailable-bg: #efefef;
+  --color-star: #8a5a00;
+  --color-focus: #1a5fb4;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size: 16px;
+  --radius: 8px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --tap: 44px;
+  --max-width: 1280px;
+  --header-height: 56px;
+}

@@ -127,8 +127,8 @@ Covers: FR14–FR17 · NFR8, NFR9 · UC-9, UC-10 · `diagrams/08` (checkout/paym
 - [x] Payment declined → user sees an error, basket is kept, and they can retry (new `payment` row)
 - [x] Payment status unknown/timeout → check the status with the provider. If it's approved, carry on as paid. If it's still unknown, mark it `unresolved` for reconciliation and **don't charge again automatically** (`diagrams/08`)
 - [x] Use idempotency keys on provider calls so retries can't double-charge
-- [~] Confirmation screen showing the order number and total (client Q9) — API done (`GET /api/orders/{id}`); the screen is Phase 7
-- [~] "Payment succeeded, POS processing pending" screen for when the POS doesn't confirm (`diagrams/08`) — API state done (`payment_status=paid`, `pos_status=pending`); the screen is Phase 7
+- [x] Confirmation screen showing the order number and total (client Q9) — API done (`GET /api/orders/{id}`); screen `/order/:id` built in Phase 7
+- [x] "Payment succeeded, POS processing pending" screen for when the POS doesn't confirm (`diagrams/08`) — API state done (`payment_status=paid`, `pos_status=pending`); screen built in Phase 7 (`OrderPage`)
 - [x] Decide on PayPal / Apple Pay / Google Pay (Open question 2)
 
 **Phase 4 notes (implement step, 2026-12-05):**
@@ -184,17 +184,19 @@ The spec's "User Interface Design" section is empty. Finish it before Phase 7.
 
 Covers: NFR3–NFR6, NFR10, NFR11.
 
-- [ ] Routing: `/t/:qrRef` → menu → item → basket → checkout → confirmation
-- [ ] Typed API client (types generated from or matching backend schemas)
-- [ ] Menu page with category filter, search and empty-state message
-- [ ] Item detail with a 1–5 star rating display
-- [ ] Basket with live quantity updates and totals (no page refresh)
-- [ ] Checkout form + notes, then redirect to Stripe Checkout (`checkout_url` from `POST /api/orders`); confirmation page `/order/:id` reads `GET /api/orders/{id}` (Open question 17)
-- [ ] Session restored after a reload or lost connection
-- [ ] Rate items after ordering (if kept in scope)
-- [ ] Backend (from Phase 6 review): add `POST /api/orders/{id}/ratings {item_id, rating}`, for paid orders only, one rating per order line, owned by the current session (Open question 19). Add `is_rated` to each `OrderOut.items` line so the confirmation page can show "✔ Thanks" and read-only stars (`ui-design.md` §5.7)
-- [ ] (Optional) Add `table_number` to `OrderOut`; until then the confirmation header uses the session's table number (Open question 20)
-- [ ] Component tests for basket and checkout
+- [x] Routing: `/t/:qrRef` → menu → item → basket → checkout → confirmation
+- [x] Typed API client (types generated from or matching backend schemas)
+- [x] Menu page with category filter, search and empty-state message
+- [x] Item detail with a 1–5 star rating display
+- [x] Basket with live quantity updates and totals (no page refresh)
+- [x] Checkout form + notes, then redirect to Stripe Checkout (`checkout_url` from `POST /api/orders`); confirmation page `/order/:id` reads `GET /api/orders/{id}` (Open question 17)
+- [x] Session restored after a reload or lost connection
+- [x] Rate items after ordering (if kept in scope)
+- [x] Backend (from Phase 6 review): add `POST /api/orders/{id}/ratings {item_id, rating}`, for paid orders only, one rating per order line, owned by the current session (Open question 19). Add `is_rated` to each `OrderOut.items` line so the confirmation page can show "✔ Thanks" and read-only stars (`ui-design.md` §5.7)
+- [ ] (Optional) Add `table_number` to `OrderOut`; until then the confirmation header uses the session's table number (Open question 20). Skipped: the header shows the session's table number (Open question 22)
+- [x] Component tests for basket and checkout
+
+**Phase 7 notes (implement step, 2026-12-06):** Decisions in Open question 22. Backend (committed by the first implement session): `BasketOut.can_checkout`, `RatingService` + `POST /api/orders/{id}/ratings`, `is_rated` on order lines, `app/export_openapi.py` → `backend/openapi.json` (re-exported, unchanged), tests in `tests/integration/test_phase7_api.py`. Frontend: `src/api/*` (typed client, `ApiError`), `src/state/*` (session, basket, toast providers), `src/components/*` (ui-design §4), `src/layouts/{RootLayout,CustomerLayout}.tsx` (providers, offline toast, session-ended/offline/loading screens, focus moved to `main` on navigation, skip link), `src/pages/{QrLanding,MenuPage,ItemPage,BasketPage,CheckoutPage,OrderPage,NotFound}.tsx`, `src/routes.tsx`, `src/styles/{tokens,app}.css`; the Vite template files were removed. Order page re-checks a `pending` payment every 3 s for up to 60 s. Tests: 68 Vitest tests (`src/**/*.test.ts(x)`, fake `fetch` in `src/test/api.tsx`) covering FR1, FR3–FR17, Q14, diagram 03/08 branches and the type drift check; backend 379 passed, 1 skipped; `ruff`, `eslint` and `tsc -b && vite build` are clean (JS 109 kB gzip). Not done: a manual run against the live backend in a browser and a real Stripe test-mode payment (no test keys, see Phase 4); no privacy notice page exists yet for the checkout link (Phase 10).
 
 ---
 
@@ -262,6 +264,7 @@ Found while reading the design. Resolve these with the client or the team and re
 | 19 | How do customers rate items? No rating endpoint exists and `OrderOut.items` has no line id or rated flag | Phase 6 readiness report (`build-logs/phase-06/01-readiness.md`) §2 | Read-only stars (half stars) plus the number ("4.5", or "No ratings yet") on cards and item detail. Tap-to-rate "Rate your items" section on the confirmation page, paid orders only, one rating per line, then read-only. Phase 7 adds `POST /api/orders/{id}/ratings` `{item_id, rating}` and `is_rated` on each order line; the section stays hidden until then. See `docs/ui-design.md` §5.7. (auto-decided by orchestrator, review) |
 | 20 | Phase 6 UI decisions: disabled items (Q5 vs Q11), categories, admin category list, table number on confirmation | Phase 6 readiness report §2, §4 | Disabled items stay **visible** with a text "Unavailable" badge + icon, greyed image and no Add button (Q5, `diagrams/04`); Q11's "hidden" is read as "can't be ordered". Soft-deleted items stay hidden. Customer menu: "All" + the 6 categories as scrolling chips, empty categories hidden. Admin form: Phase 8 adds `categories: [{code,label}]` to `GET /api/admin/menu-items`, falling back to the fixed 6 codes. `table_number` on `OrderOut` is optional; the confirmation falls back to the session's table number. (auto-decided by orchestrator, review) |
 | 21 | Branding, breakpoints and CSS approach (no brand assets supplied) | Phase 6 readiness report §4 | Placeholder palette in CSS variables (`frontend/src/styles/tokens.css`): coffee brown `#6B4226`, cream `#FFF8F0`, success `#2E7D32`, system font stack, WCAG AA contrast; swap when the café supplies branding. Breakpoints: < 600 px one column + sticky basket bar, 600–1024 px two columns, > 1024 px 3–4 columns + basket side panel. Plain CSS modules + variables, no UI component library (NFR3). Design doc: `docs/ui-design.md`, flow `docs/diagrams/12-screen-flow.mmd`. (auto-decided by orchestrator, review) |
+| 22 | Phase 7 frontend structure, API gaps and Stripe on the client (the implement prompt referred to the readiness report's recommendations) | Phase 7 readiness report (`build-logs/phase-07/01-readiness.md`) | Used the readiness report. Backend: `BasketOut.can_checkout` computed in the service (FR14 stays server-side); `POST /api/orders/{id}/ratings` + `is_rated` built now (`RatingService`); no `table_number` on `OrderOut` (header uses the session's). Frontend: `react-router-dom` `createBrowserRouter` (`src/routes.tsx`), React Context + `useState` for session/basket/toast (no state library), Vite dev proxy `/api` → `localhost:8000` (same-origin cookie). No Stripe.js: `window.location.assign(checkout_url)` to hosted Checkout (NFR8). Deviations: API types are **hand-written** (`src/api/types.ts`) because `openapi-typescript` doesn't support TypeScript 6; `src/api/types.test.ts` compares every field list with `backend/openapi.json` (regenerate with `python -m app.export_openapi`). Styles are plain global CSS (`src/styles/app.css` + `tokens.css`), not CSS modules. Rating input selects a star and then "Send rating" (not submit-on-tap) so keyboard arrow keys can't send a rating by accident. If a QR landing is the first page loaded, the cookie check is skipped (the new session would otherwise be overwritten by a slower check). Stripe cancel (`/basket?order={id}`) shows "Payment not completed" with a link to the order. (auto-decided by orchestrator, review) |
 
 ---
 
