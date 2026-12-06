@@ -9,6 +9,9 @@ from functools import lru_cache
 from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Placeholder values from this file and .env.example: never acceptable in production.
+DEFAULT_SECRET_KEYS = frozenset({"change-me-in-env-file", "replace-me"})
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
@@ -45,6 +48,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
 
     # External payment provider (Stripe test mode, Phase 4). Hosted Checkout Sessions.
+    # "stripe" (default) or "fake" (in-memory FakePaymentGateway, for the Phase 9 load test
+    # only; refused when ENVIRONMENT=production).
+    payment_provider: str = "stripe"
     stripe_secret_key: str = ""
     stripe_publishable_key: str = ""
     stripe_webhook_secret: str = ""
@@ -87,6 +93,17 @@ class Settings(BaseSettings):
     email_from: str = "Alfie's Café <orders@alfies-cafe.local>"
     cafe_name: str = "Alfie's Café"
 
+    # Security headers (Phase 9). HSTS is only sent when the app is served over HTTPS
+    # (production, Phase 10); sending it from http://localhost would be ignored anyway.
+    hsts_enabled: bool = False
+    hsts_max_age_seconds: int = 31_536_000
+
+    # UK GDPR storage limitation (NFR12, Open question 24): customer name, email, phone
+    # and notes on orders older than this are anonymised by the daily retention job.
+    # 12 months is an assumption for the café to confirm.
+    customer_data_retention_days: int = 365
+    retention_job_hours: int = 24
+
     @model_validator(mode="after")
     def _no_live_keys_outside_production(self) -> "Settings":
         """Never use live Stripe keys while developing or testing (NFR8)."""
@@ -94,6 +111,15 @@ class Settings(BaseSettings):
         live = live or self.stripe_publishable_key.startswith("pk_live_")
         if live and self.environment != "production":
             raise ValueError("Live Stripe keys are only allowed when ENVIRONMENT=production")
+        if self.payment_provider not in ("stripe", "fake"):
+            raise ValueError("PAYMENT_PROVIDER must be 'stripe' or 'fake'")
+        if self.payment_provider == "fake" and self.environment == "production":
+            raise ValueError("PAYMENT_PROVIDER=fake is not allowed when ENVIRONMENT=production")
+        weak_secret = self.secret_key in DEFAULT_SECRET_KEYS or len(self.secret_key) < 32
+        if weak_secret and self.environment == "production":
+            raise ValueError("Set a random SECRET_KEY of at least 32 characters in production")
+        if self.customer_data_retention_days < 1:
+            raise ValueError("CUSTOMER_DATA_RETENTION_DAYS must be at least 1")
         return self
 
 

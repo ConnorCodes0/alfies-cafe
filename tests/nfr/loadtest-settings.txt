@@ -1,0 +1,8 @@
+# Extra environment for the backend during the Phase 9 load and browser tests (no secrets).
+# Used with:  uvicorn app.main:app --env-file ../tests/nfr/loadtest-settings.txt
+# Values here override backend/.env (the process environment wins in pydantic-settings).
+# (Named .txt because *.env files are git-ignored.)
+PAYMENT_PROVIDER=fake
+POS_PROVIDER=stub
+POS_STUB_MODE=succeed
+EMAIL_PROVIDER=console

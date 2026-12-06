@@ -13,6 +13,7 @@ import { ItemPage } from './pages/ItemPage'
 import { MenuPage } from './pages/MenuPage'
 import { NotFound } from './pages/NotFound'
 import { OrderPage } from './pages/OrderPage'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { QrLanding } from './pages/QrLanding'
 
 /**
@@ -44,6 +45,8 @@ export const routes: RouteObject[] = [
     element: <RootLayout />,
     children: [
       { path: '/t/:qrRef', element: <QrLanding /> },
+      // NFR12: readable without a table session (linked from checkout).
+      { path: '/privacy', element: <PrivacyPage /> },
       {
         element: <CustomerLayout />,
         children: [

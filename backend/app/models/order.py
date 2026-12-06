@@ -31,6 +31,11 @@ if TYPE_CHECKING:
 
 ZERO = Decimal("0.00")
 
+# Written over customer details by the retention job (NFR12). The ".invalid" domain is
+# reserved (RFC 2606), so no email can ever be delivered to it.
+ANONYMISED_NAME = "Anonymised"
+ANONYMISED_EMAIL = "anonymised@example.invalid"
+
 
 class Order(Base):
     __tablename__ = "customer_order"

@@ -4,4 +4,5 @@ pytest          # test runner
 pytest-cov      # coverage reports
 httpx           # required by FastAPI's TestClient
 ruff            # linting + formatting
-# Added later (Step 14): locust (load testing), pytest-playwright (browser tests)
+# Phase 9 load/audit tools (locust, pip-audit) are in ../tests/nfr/requirements.txt so CI
+# stays light. Browser tests use @playwright/test from frontend/package.json.

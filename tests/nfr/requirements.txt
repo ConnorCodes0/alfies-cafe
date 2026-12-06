@@ -1,0 +1,4 @@
+# Phase 9 non-functional test tools. Install into the backend venv:
+#   backend/.venv/Scripts/python -m pip install -r tests/nfr/requirements.txt
+locust>=2.40      # load test (NFR1, NFR2, NFR4)
+pip-audit>=2.9    # Python dependency audit

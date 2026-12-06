@@ -96,7 +96,24 @@ For this particular step, no changes were made although there were some areas wh
 
 # Testing
 
-> _To be written._
+> _To be written._ Notes for this section are below.
+
+## Non-functional testing (Phase 9, draft notes)
+
+Scripts and full results: `tests/nfr/README.md`. All runs used a local production-style stack
+(one uvicorn worker, Postgres in Docker, fake payment provider, stub POS), so the figures are
+indicative of the code, not of the final hosting.
+
+| NFR | Method | Result |
+|---|---|---|
+| NFR1, NFR4 | Locust, 50 simulated customers for 5 minutes doing the whole order journey | 23,559 requests, 0 failures, p95 300 ms; add-to-basket p95 230 ms |
+| NFR2 | SQL integrity check after the load test; pytest with 8 threads adding to one basket on separate connections | 0 violations across 1,756 orders; no lost updates |
+| NFR3 | Playwright on Chromium with Lighthouse's "Slow 4G" profile and 4× CPU slowdown | menu usable in 1.9–2.6 s (limit 3 s) |
+| NFR6, NFR10 | Playwright at 360, 768 and 1280 px | No sideways scrolling; one tap target too small (header café name, 27 px), fixed to 44 px |
+| NFR7, NFR8 | pytest: security headers, every admin route refuses anonymous requests, strong `SECRET_KEY` and no fake payments in production; pip-audit and npm audit | All pass; no known vulnerabilities in the Python lock file or the frontend runtime packages |
+| NFR11 | Playwright core flow on Chromium, Firefox, WebKit, Pixel 7 and iPhone 15 emulation | All pass. Real Safari/iPhone and real Edge still to check by hand |
+| NFR12 | Privacy notice page linked from checkout; daily job anonymising customer details after 12 months; pytest scanning the logs of a full checkout for the customer's details | All pass. The café must confirm the wording and the retention period |
+| NFR5 | Usability test with 3–5 first-time users (task: "order a drink and a cake for table 3 and pay") | Manual, not yet done |
 
 # Requirements Verification
 

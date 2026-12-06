@@ -216,6 +216,15 @@ img {
   font-weight: 700;
   font-size: 1.125rem;
   margin-right: auto;
+  /* NFR10 (Phase 9): a 44 px tap target, like the basket link next to it. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* NFR12 privacy notice: readable line length. */
+.privacy {
+  max-width: 40rem;
 }
 
 .app-header__table {
