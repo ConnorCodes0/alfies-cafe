@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Victoria sponge: a slice of two sponge layers with strawberry jam and buttercream, dusted with sugar</title>
+  <rect width="400" height="300" fill="#f7dde3"/>
+  <ellipse cx="200" cy="236" rx="160" ry="34" fill="#fffdf8"/>
+  <ellipse cx="200" cy="236" rx="136" ry="24" fill="#f2ebe0"/>
+  <!-- slice: wedge seen from the side -->
+  <!-- top surface -->
+  <path d="M84 120 l140 -46 l110 50 z" fill="#f3dfae"/>
+  <!-- right side (outer crust) -->
+  <path d="M224 74 l110 50 l0 104 l-110 -50 z" fill="#d79d55"/>
+  <!-- front cut face -->
+  <path d="M84 120 l250 4 l0 104 l-250 -4 z" fill="#f2cd85"/>
+  <!-- buttercream + jam band -->
+  <path d="M84 164 l250 4 l0 16 l-250 -4 z" fill="#fbf3e2"/>
+  <path d="M84 178 l250 4 l0 10 l-250 -4 z" fill="#c8203f"/>
+  <g fill="#e0475f"><circle cx="140" cy="183" r="3"/><circle cx="210" cy="185" r="3"/><circle cx="280" cy="186" r="3"/></g>
+  <!-- crumb texture -->
+  <g fill="#e6b968"><circle cx="120" cy="140" r="2.5"/><circle cx="170" cy="150" r="2"/><circle cx="240" cy="136" r="2.5"/><circle cx="300" cy="148" r="2"/><circle cx="130" cy="206" r="2.5"/><circle cx="210" cy="210" r="2"/><circle cx="290" cy="214" r="2.5"/></g>
+  <!-- icing sugar -->
+  <g fill="#ffffff"><circle cx="150" cy="108" r="2"/><circle cx="190" cy="100" r="2"/><circle cx="230" cy="96" r="2"/><circle cx="260" cy="110" r="2"/><circle cx="210" cy="112" r="2"/><circle cx="170" cy="116" r="2"/><circle cx="290" cy="118" r="2"/><circle cx="240" cy="116" r="1.6"/><circle cx="130" cy="116" r="1.6"/></g>
+  <!-- strawberry on top -->
+  <path d="M212 98 q-4 -26 20 -26 q24 0 20 26 q-6 18 -20 22 q-14 -4 -20 -22 z" fill="#d8283f"/>
+  <path d="M220 74 q12 -12 24 0 q-12 6 -24 0 z" fill="#4f9a3c"/>
+  <g fill="#ffd36b"><circle cx="226" cy="90" r="1.5"/><circle cx="238" cy="92" r="1.5"/><circle cx="232" cy="104" r="1.5"/></g>
+</svg>

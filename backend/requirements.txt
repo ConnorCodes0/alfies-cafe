@@ -8,5 +8,6 @@ alembic                 # database migrations
 psycopg[binary]         # PostgreSQL driver
 argon2-cffi             # password hashing for the manager account (NFR7)
 stripe                  # payment provider SDK, test mode (FR17, NFR8)
-qrcode[pil]             # generates table QR codes (FR1-2)
+qrcode[pil]             # generates table QR codes (FR1-2); Pillow also checks menu image uploads
+python-multipart        # multipart/form-data parsing for the menu image upload (FR18)
 apscheduler>=3.10,<4    # in-process POS retry / reconciliation job (FR20, NFR9)

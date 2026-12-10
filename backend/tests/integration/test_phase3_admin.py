@@ -328,6 +328,7 @@ ACTION_ROUTES = [
     (AdminAction.MENU_VIEW, "GET", "/api/admin/menu-items"),
     (AdminAction.MENU_ADD, "POST", "/api/admin/menu-items"),
     (AdminAction.MENU_UPDATE, "PATCH", "/api/admin/menu-items/{item_id}"),
+    (AdminAction.MENU_UPDATE, "POST", "/api/admin/menu-items/{item_id}/image"),
     (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{item_id}/disable"),
     (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{item_id}/enable"),
     (AdminAction.MENU_DELETE, "POST", "/api/admin/menu-items/{item_id}/delete-request"),
@@ -462,6 +463,7 @@ def test_fr18_add_item_accepts_zero_price_and_strips_text(logged_in: TestClient)
         ({"name": "   "}, "invalid_menu_item"),
         ({"name": "x" * 101}, "invalid_menu_item"),
         ({"description": ""}, "invalid_menu_item"),
+        ({"image_url": "   "}, "invalid_menu_item"),
         ({"image_url": "javascript:alert(1)"}, "invalid_menu_item"),
         ({"image_url": "//evil.example/x.jpg"}, "invalid_menu_item"),
         ({"surprise": "field"}, "validation_error"),
@@ -478,7 +480,9 @@ def test_fr18_add_item_validation(
     assert after == before
 
 
-@pytest.mark.parametrize("missing", ["name", "description", "price", "image_url", "category"])
+# image_url may be left out: the item gets a placeholder until its photo is uploaded
+# (tests/integration/test_menu_image_upload.py). A blank one is still rejected (422).
+@pytest.mark.parametrize("missing", ["name", "description", "price", "category"])
 def test_fr18_add_item_required_fields(logged_in: TestClient, missing: str) -> None:
     body = new_item_body()
     del body[missing]

@@ -644,7 +644,7 @@
       },
       "MenuItemCreate": {
         "additionalProperties": false,
-        "description": "UC-12. ``price`` is sent as a string such as ``\"3.50\"`` (a JSON number also works).",
+        "description": "UC-12. ``price`` is sent as a string such as ``\"3.50\"`` (a JSON number also works).\nLeave out ``image_url`` when a photo will be uploaded straight after (``POST\n.../menu-items/{id}/image``): the item gets a placeholder image until then.",
         "properties": {
           "category": {
             "title": "Category",
@@ -655,8 +655,15 @@
             "type": "string"
           },
           "image_url": {
-            "title": "Image Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "is_available": {
             "default": true,
@@ -683,7 +690,6 @@
           "name",
           "description",
           "price",
-          "image_url",
           "category"
         ],
         "title": "MenuItemCreate",
@@ -1770,7 +1776,7 @@
         ]
       },
       "patch": {
-        "description": "Open question 13: change any field, including price. Send only what changes.",
+        "description": "Open question 13: change any field, including price. Send only what changes.\nReplacing an uploaded image with a URL deletes the old uploaded file.",
         "operationId": "update_menu_item_api_admin_menu_items__item_id__patch",
         "parameters": [
           {
@@ -2138,6 +2144,144 @@
           }
         },
         "summary": "Enable Menu Item",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/menu-items/{item_id}/image": {
+      "post": {
+        "description": "Send the file as multipart field ``file`` with ``X-Requested-With: XMLHttpRequest``.\nJPEG, PNG or WebP up to ``MAX_UPLOAD_MB``. Replaces the item's ``image_url``.",
+        "operationId": "upload_menu_item_image_api_admin_menu_items__item_id__image_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "alfies_admin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Alfies Admin"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMenuItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "invalid_image (damaged or too many pixels)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "auth_required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "forbidden / origin_not_allowed"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "item_not_found"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "image_too_large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "unsupported_image_type / upload_required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Menu Item Image",
         "tags": [
           "admin"
         ]

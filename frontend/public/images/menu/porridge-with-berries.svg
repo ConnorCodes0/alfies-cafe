@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Porridge with berries: a bowl of oat porridge topped with mixed berries and honey</title>
+  <rect width="400" height="300" fill="#fbe7c6"/>
+  <circle cx="204" cy="156" r="124" fill="#d9c7ae"/>
+  <circle cx="200" cy="150" r="124" fill="#4a7ea5"/>
+  <circle cx="200" cy="150" r="108" fill="#e9f1f7"/>
+  <circle cx="200" cy="150" r="98" fill="#ecd8b0"/>
+  <g fill="#dcc391"><circle cx="150" cy="120" r="5"/><circle cx="240" cy="200" r="6"/><circle cx="160" cy="200" r="4"/><circle cx="250" cy="110" r="4"/><circle cx="200" cy="215" r="5"/><circle cx="130" cy="160" r="4"/><circle cx="276" cy="160" r="5"/></g>
+  <!-- honey -->
+  <path d="M128 136 q30 -30 60 0 t60 0 t36 10" fill="none" stroke="#e8a21f" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M140 180 q24 -16 48 0 t52 -4" fill="none" stroke="#e8a21f" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+  <!-- blueberries -->
+  <g fill="#3c4a92"><circle cx="186" cy="118" r="11"/><circle cx="208" cy="132" r="11"/><circle cx="232" cy="170" r="11"/><circle cx="168" cy="160" r="10"/><circle cx="252" cy="140" r="10"/></g>
+  <g fill="#8892cc"><circle cx="183" cy="115" r="3"/><circle cx="205" cy="129" r="3"/><circle cx="229" cy="167" r="3"/><circle cx="165" cy="157" r="3"/><circle cx="249" cy="137" r="3"/></g>
+  <!-- raspberries -->
+  <g fill="#d33452"><circle cx="150" cy="140" r="6"/><circle cx="158" cy="134" r="6"/><circle cx="160" cy="145" r="6"/><circle cx="148" cy="150" r="6"/><circle cx="156" cy="155" r="6"/></g>
+  <g fill="#d33452"><circle cx="216" cy="190" r="6"/><circle cx="224" cy="184" r="6"/><circle cx="226" cy="195" r="6"/><circle cx="214" cy="200" r="6"/><circle cx="222" cy="205" r="6"/></g>
+  <!-- strawberry slices -->
+  <path d="M196 158 q14 -22 28 0 q-2 20 -14 24 q-12 -4 -14 -24 z" fill="#e2453c"/>
+  <path d="M202 160 q8 -12 16 0 q-2 12 -8 14 q-6 -2 -8 -14 z" fill="#f7a19a"/>
+  <path d="M260 186 q14 -22 28 0 q-2 20 -14 24 q-12 -4 -14 -24 z" fill="#e2453c" transform="rotate(30 274 196)"/>
+  <!-- spoon handle -->
+  <rect x="300" y="40" width="14" height="96" rx="7" fill="#c9ccd1" transform="rotate(35 307 88)"/>
+</svg>

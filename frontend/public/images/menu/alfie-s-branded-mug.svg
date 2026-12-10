@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Alfie's branded mug: a ceramic mug with the Alfie's Café logo</title>
+  <rect width="400" height="300" fill="#eadfd3"/>
+  <ellipse cx="196" cy="256" rx="110" ry="14" fill="#d3c4b3"/>
+  <!-- steam -->
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.8"><path d="M160 60 q-14 -16 0 -30 q14 -14 0 -28"/><path d="M196 64 q-14 -16 0 -30 q14 -14 0 -28"/><path d="M232 60 q-14 -16 0 -30 q14 -14 0 -28"/></g>
+  <!-- handle -->
+  <path d="M276 110 q60 0 56 60 q-4 56 -62 52" fill="none" stroke="#6b4226" stroke-width="22"/>
+  <path d="M276 110 q60 0 56 60 q-4 56 -62 52" fill="none" stroke="#7d5131" stroke-width="10"/>
+  <!-- body -->
+  <path d="M112 84 l176 0 l-8 160 q-80 18 -160 0 z" fill="#6b4226"/>
+  <ellipse cx="200" cy="84" rx="88" ry="16" fill="#4e2f1a"/>
+  <ellipse cx="200" cy="84" rx="80" ry="12" fill="#5b3620"/>
+  <path d="M126 100 l-4 130" stroke="#8a5d3c" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+  <!-- logo -->
+  <circle cx="200" cy="158" r="50" fill="#fff8f0"/>
+  <circle cx="200" cy="158" r="44" fill="none" stroke="#6b4226" stroke-width="2"/>
+  <path d="M184 138 q16 -14 32 0 l-4 24 q-12 6 -24 0 z" fill="#6b4226"/>
+  <path d="M216 142 q12 0 10 10 q-2 8 -12 8" fill="none" stroke="#6b4226" stroke-width="3"/>
+  <text x="200" y="186" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#6b4226">Alfie's</text>
+</svg>

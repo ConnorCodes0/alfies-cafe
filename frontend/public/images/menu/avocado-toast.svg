@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Avocado toast: smashed avocado on sourdough with chilli flakes and a poached egg</title>
+  <rect width="400" height="300" fill="#fbe7c6"/>
+  <ellipse cx="200" cy="262" rx="140" ry="16" fill="#e7cfa7"/>
+  <!-- sourdough slice -->
+  <path d="M86 150 q-6 -86 84 -98 q70 -8 116 20 q46 30 30 96 q-10 70 -116 76 q-108 4 -114 -94 z" fill="#a8652c"/>
+  <path d="M100 152 q-4 -74 74 -84 q62 -6 102 16 q38 26 26 82 q-10 58 -102 64 q-94 4 -100 -78 z" fill="#ecc68b"/>
+  <g fill="#dcae6c"><circle cx="130" cy="120" r="4"/><circle cx="290" cy="190" r="5"/><circle cx="140" cy="210" r="3"/><circle cx="270" cy="100" r="3"/></g>
+  <!-- smashed avocado -->
+  <path d="M118 150 q4 -50 60 -60 q24 -4 40 6 q30 -10 56 10 q26 22 12 58 q-8 34 -50 40 q-30 12 -66 0 q-50 -12 -52 -54 z" fill="#8cbb4a"/>
+  <g fill="#b3d66a"><path d="M140 140 q16 -20 34 -10 q-10 14 -34 10z"/><path d="M228 118 q20 -6 30 10 q-18 6 -30 -10z"/><path d="M160 196 q20 4 28 -10 q-18 -4 -28 10z"/><path d="M250 186 q14 -16 26 -4 q-12 10 -26 4z"/></g>
+  <g fill="#6f9a37"><circle cx="150" cy="168" r="4"/><circle cx="268" cy="150" r="4"/><circle cx="206" cy="108" r="3"/></g>
+  <!-- poached egg -->
+  <path d="M168 150 q6 -36 40 -36 q34 2 38 32 q2 32 -38 36 q-42 2 -40 -32 z" fill="#fffaf0"/>
+  <path d="M184 150 q2 -20 24 -20 q22 2 22 20 q0 18 -24 20 q-24 0 -22 -20 z" fill="#f6b433"/>
+  <path d="M196 142 q6 -6 14 -4" fill="none" stroke="#fde08f" stroke-width="4" stroke-linecap="round"/>
+  <!-- chilli flakes -->
+  <g fill="#c8281e"><rect x="150" y="128" width="6" height="3" rx="1" transform="rotate(30 153 129)"/><rect x="250" y="168" width="6" height="3" rx="1" transform="rotate(-20 253 169)"/><rect x="234" y="128" width="5" height="3" rx="1"/><rect x="176" y="186" width="6" height="3" rx="1" transform="rotate(50 179 187)"/><rect x="214" y="190" width="5" height="3" rx="1" transform="rotate(-40 216 191)"/><rect x="138" y="178" width="5" height="3" rx="1"/><rect x="270" y="132" width="5" height="3" rx="1" transform="rotate(70 272 133)"/><rect x="196" y="98" width="5" height="3" rx="1" transform="rotate(10 198 99)"/></g>
+</svg>

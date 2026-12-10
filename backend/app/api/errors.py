@@ -19,9 +19,11 @@ from app.services.errors import (
     ConfirmationRequired,
     DomainError,
     Forbidden,
+    ImageTooLarge,
     InvalidCategory,
     InvalidCredentials,
     InvalidCustomerDetails,
+    InvalidImage,
     InvalidMenuItem,
     InvalidPrice,
     InvalidQuantity,
@@ -45,6 +47,8 @@ from app.services.errors import (
     SessionNotFound,
     SessionRequired,
     TooManyAttempts,
+    UnsupportedImageType,
+    UploadRequired,
 )
 
 STATUS_FOR_ERROR: dict[type[DomainError], int] = {
@@ -64,6 +68,7 @@ STATUS_FOR_ERROR: dict[type[DomainError], int] = {
     Forbidden: status.HTTP_403_FORBIDDEN,
     OriginNotAllowed: status.HTTP_403_FORBIDDEN,
     JsonRequired: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    UploadRequired: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
     InvalidMenuItem: status.HTTP_422_UNPROCESSABLE_CONTENT,
     InvalidPrice: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ConfirmationRequired: status.HTTP_428_PRECONDITION_REQUIRED,
@@ -84,6 +89,10 @@ STATUS_FOR_ERROR: dict[type[DomainError], int] = {
     ItemNotInOrder: status.HTTP_404_NOT_FOUND,
     RatingNotAllowed: status.HTTP_409_CONFLICT,
     AlreadyRated: status.HTTP_409_CONFLICT,
+    # Menu item images.
+    ImageTooLarge: status.HTTP_413_CONTENT_TOO_LARGE,
+    UnsupportedImageType: status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+    InvalidImage: status.HTTP_400_BAD_REQUEST,
 }
 
 

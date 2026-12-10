@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Almond croissant: a butter croissant topped with flaked almonds and icing sugar</title>
+  <rect width="400" height="300" fill="#f7dde3"/>
+  <ellipse cx="200" cy="232" rx="166" ry="30" fill="#fffdf8"/>
+  <ellipse cx="200" cy="232" rx="142" ry="20" fill="#f2ebe0"/>
+  <!-- croissant segments, crescent shape -->
+  <g stroke="#a65e1f" stroke-width="3">
+    <path d="M56 186 q4 -34 40 -40 q14 20 6 54 q-28 6 -46 -14 z" fill="#d4862f"/>
+    <path d="M96 146 q30 -38 66 -34 q10 40 -6 84 q-34 6 -54 4 q8 -34 -6 -54 z" fill="#e39a3d"/>
+    <path d="M162 112 q38 -18 76 0 q12 48 -4 88 q-38 6 -78 -4 q16 -44 6 -84 z" fill="#eaa548"/>
+    <path d="M238 112 q36 -4 66 34 q-14 20 -6 54 q-20 2 -54 -4 q-16 -40 -6 -84 z" fill="#e39a3d"/>
+    <path d="M304 146 q36 6 40 40 q-18 20 -46 14 q-8 -34 6 -54 z" fill="#d4862f"/>
+  </g>
+  <g fill="#f7c57a" opacity="0.7"><ellipse cx="200" cy="130" rx="24" ry="6"/><ellipse cx="128" cy="148" rx="14" ry="5" transform="rotate(-30 128 148)"/><ellipse cx="272" cy="148" rx="14" ry="5" transform="rotate(30 272 148)"/></g>
+  <!-- flaked almonds -->
+  <g fill="#f3dfb6" stroke="#d6b886" stroke-width="1.5">
+    <ellipse cx="176" cy="126" rx="10" ry="5" transform="rotate(-20 176 126)"/>
+    <ellipse cx="204" cy="118" rx="10" ry="5" transform="rotate(15 204 118)"/>
+    <ellipse cx="226" cy="132" rx="10" ry="5" transform="rotate(-35 226 132)"/>
+    <ellipse cx="192" cy="146" rx="10" ry="5" transform="rotate(40 192 146)"/>
+    <ellipse cx="136" cy="140" rx="9" ry="4.5" transform="rotate(-50 136 140)"/>
+    <ellipse cx="264" cy="140" rx="9" ry="4.5" transform="rotate(50 264 140)"/>
+    <ellipse cx="216" cy="158" rx="9" ry="4.5" transform="rotate(-10 216 158)"/>
+    <ellipse cx="120" cy="162" rx="8" ry="4" transform="rotate(20 120 162)"/>
+    <ellipse cx="282" cy="164" rx="8" ry="4" transform="rotate(-20 282 164)"/>
+  </g>
+  <!-- icing sugar -->
+  <g fill="#ffffff"><circle cx="160" cy="120" r="2"/><circle cx="188" cy="130" r="2"/><circle cx="214" cy="122" r="2"/><circle cx="240" cy="126" r="2"/><circle cx="200" cy="138" r="1.6"/><circle cx="148" cy="152" r="1.6"/><circle cx="250" cy="152" r="1.6"/><circle cx="230" cy="146" r="1.6"/><circle cx="172" cy="140" r="1.6"/></g>
+</svg>

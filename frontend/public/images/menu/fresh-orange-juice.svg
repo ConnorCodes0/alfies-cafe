@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Fresh orange juice in a tall glass with an orange slice, next to half an orange</title>
+  <rect width="400" height="300" fill="#dcebf3"/>
+  <ellipse cx="200" cy="262" rx="140" ry="14" fill="#c3d8e4"/>
+  <!-- half orange -->
+  <circle cx="278" cy="226" r="40" fill="#f08a12"/>
+  <circle cx="278" cy="226" r="33" fill="#fbe3b0"/>
+  <circle cx="278" cy="226" r="29" fill="#f8a531"/>
+  <g stroke="#fbe3b0" stroke-width="3"><path d="M278 197 v58 M249 226 h58 M258 206 l40 40 M298 206 l-40 40"/></g>
+  <!-- glass -->
+  <path d="M150 54 l100 0 l-12 204 q-38 10 -76 0 z" fill="#eef6fa" stroke="#b7cdd9" stroke-width="3"/>
+  <path d="M155 92 l90 0 l-10 162 q-34 8 -70 0 z" fill="#f7a21b"/>
+  <path d="M155 92 l90 0 l-2 14 q-44 8 -87 0 z" fill="#fbc04f"/>
+  <path d="M168 104 l-6 140" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.45"/>
+  <g fill="#fbc04f"><circle cx="200" cy="150" r="3"/><circle cx="222" cy="190" r="2.5"/><circle cx="186" cy="214" r="2"/></g>
+  <!-- slice on rim -->
+  <g transform="rotate(-20 254 60)">
+    <path d="M216 60 a38 38 0 0 1 76 0 z" fill="#f08a12"/>
+    <path d="M222 60 a32 32 0 0 1 64 0 z" fill="#f8a531"/>
+    <g stroke="#fbe3b0" stroke-width="3"><path d="M254 60 l0 -30 M254 60 l-22 -20 M254 60 l22 -20"/></g>
+  </g>
+</svg>

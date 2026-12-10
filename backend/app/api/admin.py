@@ -16,6 +16,7 @@ from app.api.deps import (
     AuthServiceDep,
     CurrentManager,
     DbSession,
+    ImageStorageDep,
     require_json_write,
     require_permission,
 )
@@ -131,10 +132,16 @@ def add_menu_item(body: MenuItemCreate, _manager: CanAdd, db: DbSession) -> Admi
     responses={404: {"model": ErrorResponse, "description": "item_not_found"}},
 )
 def update_menu_item(
-    item_id: int, body: MenuItemUpdate, _manager: CanUpdate, db: DbSession
+    item_id: int,
+    body: MenuItemUpdate,
+    _manager: CanUpdate,
+    db: DbSession,
+    images: ImageStorageDep,
 ) -> AdminMenuItemOut:
-    """Open question 13: change any field, including price. Send only what changes."""
-    item = MenuManagementService(db).update_item(item_id, body.model_dump(exclude_unset=True))
+    """Open question 13: change any field, including price. Send only what changes.
+    Replacing an uploaded image with a URL deletes the old uploaded file."""
+    changes = body.model_dump(exclude_unset=True)
+    item = MenuManagementService(db, images).update_item(item_id, changes)
     return AdminMenuItemOut.from_model(item)
 
 

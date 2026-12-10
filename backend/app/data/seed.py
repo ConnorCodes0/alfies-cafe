@@ -126,11 +126,21 @@ def qr_reference_for(table_number: int) -> str:
     return f"alfies-table-{table_number:02d}"
 
 
-def image_url_for(name: str) -> str:
+def image_slug(name: str) -> str:
     slug = "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
     while "--" in slug:
         slug = slug.replace("--", "-")
-    return f"/images/menu/{slug}.jpg"
+    return slug
+
+
+def image_url_for(name: str) -> str:
+    """The item's illustration, shipped in ``frontend/public/images/menu/``."""
+    return f"/images/menu/{image_slug(name)}.svg"
+
+
+def legacy_image_url_for(name: str) -> str:
+    """What earlier seeds stored: a ``.jpg`` path that never existed."""
+    return f"/images/menu/{image_slug(name)}.jpg"
 
 
 @dataclass
@@ -139,6 +149,7 @@ class SeedResult:
     items_created: int = 0
     tables_created: int = 0
     managers_created: int = 0
+    images_updated: int = 0
 
 
 def seed(db: Session, *, manager_username: str, manager_password: str) -> SeedResult:
@@ -156,9 +167,18 @@ def seed(db: Session, *, manager_username: str, manager_password: str) -> SeedRe
         menu = menus.add_menu(MENU_NAME)
         result.menus_created += 1
 
-    existing_names = set(db.scalars(select(MenuItem.name).where(MenuItem.menu_id == menu.menu_id)))
+    existing = {
+        row.name: row
+        for row in db.scalars(select(MenuItem).where(MenuItem.menu_id == menu.menu_id))
+    }
     for item in SEED_ITEMS:
-        if item.name in existing_names:
+        if item.name in existing:
+            # Point items from an older seed at their illustration; an image the manager
+            # has since set (URL or upload) is left alone.
+            row = existing[item.name]
+            if row.image_url == legacy_image_url_for(item.name):
+                row.image_url = image_url_for(item.name)
+                result.images_updated += 1
             continue
         menus.add_item(
             menu,
@@ -207,9 +227,10 @@ def main() -> int:
         )
         db.commit()
 
+    images = f" {result.images_updated} item images updated." if result.images_updated else ""
     print(
         f"Seed complete: {result.menus_created} menu, {result.items_created} items, "
-        f"{result.tables_created} tables, {result.managers_created} manager created."
+        f"{result.tables_created} tables, {result.managers_created} manager created.{images}"
     )
     return 0
 

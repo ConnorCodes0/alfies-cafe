@@ -5,12 +5,14 @@ UC-3 to UC-5). ``MenuManagementService``: manager add/update/disable/delete (FR1
 UC-11 to UC-14).
 """
 
+import logging
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
 from app.data.repositories import MenuRepository
+from app.integrations.storage import ImageStorage
 from app.models import MenuCategory, MenuItem
 from app.services.basket_checkout import BasketService
 from app.services.errors import (
@@ -19,6 +21,8 @@ from app.services.errors import (
     InvalidPrice,
     ItemNotFound,
 )
+
+logger = logging.getLogger(__name__)
 
 TWO_PLACES = Decimal("0.01")
 
@@ -124,6 +128,10 @@ class MenuService:
 MAX_PRICE = Decimal("99999999.99")  # NUMERIC(10,2)
 NAME_MAX_LENGTH = 100
 IMAGE_URL_MAX_LENGTH = 255
+# Stored when an item is added without an image URL because a photo is uploaded straight
+# after (the admin Add page: create, then POST .../image). Shipped with the frontend
+# (frontend/public), so it always exists; never deleted, as it isn't one of our uploads.
+PLACEHOLDER_IMAGE_URL = "/images/menu/placeholder.svg"
 EDITABLE_FIELDS = frozenset(
     {"name", "description", "price", "image_url", "category", "is_available"}
 )
@@ -155,8 +163,8 @@ def _required_text(value: object, field_name: str, max_length: int | None = None
 
 
 def _validate_image_url(value: object) -> str:
-    """Images are referenced by URL (upload is deferred): an absolute http(s) URL or a
-    site path such as ``/images/menu/latte.jpg``."""
+    """An image URL typed by the manager: an absolute http(s) URL or a site path such as
+    ``/images/menu/latte.jpg``. Uploaded files get theirs from ``MenuImageService``."""
     url = _required_text(value, "image URL", IMAGE_URL_MAX_LENGTH)
     if not (
         url.startswith(("https://", "http://"))
@@ -204,9 +212,11 @@ class MenuManagementService:
     and 09. Authorisation is checked by ``AuthService`` before these are called; this
     class owns the business rules and the transaction."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, images: ImageStorage | None = None) -> None:
         self.db = db
         self.menus = MenuRepository(db)
+        # Only needed by ``update_item``, to delete an uploaded image the edit replaced.
+        self.images = images
 
     def list_items(self) -> list[MenuItem]:
         """Every item that isn't deleted, including disabled ones (UC-11)."""
@@ -225,11 +235,14 @@ class MenuManagementService:
         name: object,
         description: object,
         price: object,
-        image_url: object,
         category: object,
+        image_url: object = None,
         is_available: object = True,
     ) -> MenuItem:
-        """``Menu.addItem(item)`` (UC-12): validate, then add to the café's menu."""
+        """``Menu.addItem(item)`` (UC-12): validate, then add to the café's menu. Without
+        an image URL the item gets ``PLACEHOLDER_IMAGE_URL`` until a photo is uploaded."""
+        if image_url is None:
+            image_url = PLACEHOLDER_IMAGE_URL
         values = {
             field_name: _validate_field(field_name, value)
             for field_name, value in {
@@ -257,8 +270,11 @@ class MenuManagementService:
             raise InvalidMenuItem(f"'{sorted(unknown)[0]}' can't be changed.")
         validated = {name: _validate_field(name, value) for name, value in changes.items()}
         item = self.get_item(item_id)
+        old_image_url = item.image_url
         self.menus.update_item(item, **validated)
         self.db.commit()
+        if self.images is not None and item.image_url != old_image_url:
+            release_image_if_unused(self.db, self.images, old_image_url)
         return item
 
     def set_availability(self, item_id: int, available: bool) -> MenuItem:
@@ -282,6 +298,21 @@ class MenuManagementService:
         for basket in baskets.baskets.list_containing_item(item.item_id):
             baskets.recalculate(basket)
         self.db.commit()
+
+
+def release_image_if_unused(db: Session, storage: ImageStorage, image_url: str) -> None:
+    """After an item's image has changed (and been committed): delete the old file if it
+    was one of our uploads and no item still uses it. External URLs and the placeholder
+    are never touched. A failed delete only leaves a harmless orphan file, so it is
+    logged rather than raised (the new image is already saved)."""
+    if not storage.owns(image_url):
+        return
+    if MenuRepository(db).count_items_with_image(image_url) > 0:
+        return
+    try:
+        storage.delete(image_url)
+    except OSError:
+        logger.warning("Could not delete replaced menu image %s", image_url, exc_info=True)
 
 
 def _group(items: list[MenuItem]) -> list[CategoryGroup]:

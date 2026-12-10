@@ -81,6 +81,11 @@ interface RequestOptions {
   quietSessionErrors?: boolean
 }
 
+export const NETWORK_ERROR_DETAIL: ErrorDetail = {
+  code: 'network_error',
+  message: "Can't connect. Check your signal and try again.",
+}
+
 function parseRetryAfter(value: string | null): number | null {
   if (!value) return null
   const seconds = Number.parseInt(value, 10)
@@ -116,35 +121,43 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, {
-      code: 'network_error',
-      message: "Can't connect. Check your signal and try again.",
-    })
+    throw new ApiError(0, NETWORK_ERROR_DETAIL)
   }
 
-  const text = await response.text()
-  let payload: unknown = null
-  if (text) {
-    try {
-      payload = JSON.parse(text)
-    } catch {
-      payload = null
-    }
-  }
+  const payload = parseJson(await response.text())
 
   if (!response.ok) {
-    const error = new ApiError(
-      response.status,
-      toErrorDetail(response.status, payload),
-      parseRetryAfter(response.headers.get('Retry-After')),
-    )
-    if (!quietSessionErrors) {
-      if (error.isSessionError) sessionErrorHandler?.(error)
-      if (error.isAdminAuthError) adminAuthErrorHandler?.(error)
-    }
-    throw error
+    throw apiErrorFrom(response.status, payload, response.headers.get('Retry-After'), quietSessionErrors)
   }
   return payload as T
+}
+
+/** Parse a response body that should be JSON; anything else (e.g. a proxy's HTML) → null. */
+export function parseJson(text: string): unknown {
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The `ApiError` for a non-2xx response, after notifying the session / admin auth
+ * handlers (unless `quiet`). Shared by `apiRequest` and the image upload (XHR).
+ */
+export function apiErrorFrom(
+  status: number,
+  payload: unknown,
+  retryAfterHeader: string | null = null,
+  quiet = false,
+): ApiError {
+  const error = new ApiError(status, toErrorDetail(status, payload), parseRetryAfter(retryAfterHeader))
+  if (!quiet) {
+    if (error.isSessionError) sessionErrorHandler?.(error)
+    if (error.isAdminAuthError) adminAuthErrorHandler?.(error)
+  }
+  return error
 }
 
 export function isAbortError(error: unknown): boolean {

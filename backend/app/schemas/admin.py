@@ -83,14 +83,16 @@ class AdminMenuItemList(BaseModel):
 
 
 class MenuItemCreate(BaseModel):
-    """UC-12. ``price`` is sent as a string such as ``"3.50"`` (a JSON number also works)."""
+    """UC-12. ``price`` is sent as a string such as ``"3.50"`` (a JSON number also works).
+    Leave out ``image_url`` when a photo will be uploaded straight after (``POST
+    .../menu-items/{id}/image``): the item gets a placeholder image until then."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: str
     description: str
     price: Decimal
-    image_url: str
+    image_url: str | None = None
     category: str
     is_available: bool = True
 

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">House blend coffee beans: a 250g bag of Alfie's whole espresso beans with beans spilling out</title>
+  <rect width="400" height="300" fill="#eadfd3"/>
+  <ellipse cx="200" cy="262" rx="150" ry="14" fill="#d3c4b3"/>
+  <!-- bag -->
+  <path d="M132 50 l136 0 l12 206 l-160 0 z" fill="#c49a6c"/>
+  <path d="M132 50 l136 0 l2 24 l-140 0 z" fill="#a87d52"/>
+  <g stroke="#a87d52" stroke-width="2"><path d="M140 56 l0 12 M152 56 l0 12 M164 56 l0 12 M176 56 l0 12 M188 56 l0 12 M200 56 l0 12 M212 56 l0 12 M224 56 l0 12 M236 56 l0 12 M248 56 l0 12 M260 56 l0 12"/></g>
+  <circle cx="200" cy="90" r="5" fill="#6e4b2c"/>
+  <!-- label -->
+  <rect x="146" y="112" width="108" height="112" rx="8" fill="#fff8f0"/>
+  <text x="200" y="140" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700" fill="#6b4226">Alfie's</text>
+  <text x="200" y="160" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1" fill="#4e2f1a">HOUSE BLEND</text>
+  <ellipse cx="200" cy="184" rx="11" ry="15" fill="#5a3420" transform="rotate(20 200 184)"/>
+  <path d="M196 172 q8 12 0 24" fill="none" stroke="#2e190e" stroke-width="2.5" transform="rotate(20 200 184)"/>
+  <text x="200" y="216" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#5f5047">250g · whole beans</text>
+  <!-- spilled beans -->
+  <g>
+    <g transform="translate(76 232) rotate(-20)"><ellipse rx="13" ry="9" fill="#5a3420"/><path d="M-10 0 q10 -4 20 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+    <g transform="translate(104 248) rotate(30)"><ellipse rx="13" ry="9" fill="#6a3d25"/><path d="M-10 0 q10 4 20 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+    <g transform="translate(300 244) rotate(10)"><ellipse rx="13" ry="9" fill="#5a3420"/><path d="M-10 0 q10 -4 20 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+    <g transform="translate(326 226) rotate(-40)"><ellipse rx="13" ry="9" fill="#6a3d25"/><path d="M-10 0 q10 4 20 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+    <g transform="translate(316 256) rotate(60)"><ellipse rx="12" ry="8" fill="#5a3420"/><path d="M-9 0 q9 -4 18 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+    <g transform="translate(90 214) rotate(70)"><ellipse rx="12" ry="8" fill="#6a3d25"/><path d="M-9 0 q9 4 18 0" fill="none" stroke="#2e190e" stroke-width="2.5"/></g>
+  </g>
+</svg>
