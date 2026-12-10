@@ -1,5 +1,5 @@
 /**
- * Small typed `fetch` wrapper for the customer API.
+ * Small typed `fetch` wrapper for the customer and admin APIs.
  *
  * - Same-origin `/api` (Vite proxies it in development), cookies included so the
  *   HttpOnly session cookie is sent (FR1, Q14).
@@ -7,6 +7,8 @@
  * - A network failure becomes `ApiError` with status 0 and code `network_error`.
  * - A 401 `session_required` / `session_expired` also notifies the session handler, so
  *   any page can show the "session ended" screen.
+ * - A 401 `auth_required` (admin) notifies the admin auth handler, which sends the
+ *   manager back to the login page (NFR7). `Retry-After` is kept for the 429 countdown.
  */
 import type { ErrorDetail } from './types'
 
@@ -14,17 +16,31 @@ export const API_BASE = '/api'
 
 export const SESSION_ERROR_CODES = new Set(['session_required', 'session_expired'])
 
+/** Admin (Phase 8): 401 `auth_required` means the manager's admin session has ended. */
+export const ADMIN_AUTH_ERROR_CODE = 'auth_required'
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly detail: ErrorDetail
+  /** Seconds from the `Retry-After` header (429 `too_many_attempts`), if sent. */
+  readonly retryAfter: number | null
 
-  constructor(status: number, detail: ErrorDetail) {
+  constructor(status: number, detail: ErrorDetail, retryAfter: number | null = null) {
     super(detail.message)
     this.name = 'ApiError'
     this.status = status
     this.code = detail.code
     this.detail = detail
+    this.retryAfter = retryAfter
+  }
+
+  get isAdminAuthError(): boolean {
+    return this.status === 401 && this.code === ADMIN_AUTH_ERROR_CODE
+  }
+
+  get isForbidden(): boolean {
+    return this.status === 403
   }
 
   get isNetworkError(): boolean {
@@ -50,12 +66,25 @@ export function setSessionErrorHandler(handler: SessionErrorHandler | null): voi
   sessionErrorHandler = handler
 }
 
+let adminAuthErrorHandler: SessionErrorHandler | null = null
+
+/** Registered by `AdminAuthProvider`; called on any 401 `auth_required` (session ended). */
+export function setAdminAuthErrorHandler(handler: SessionErrorHandler | null): void {
+  adminAuthErrorHandler = handler
+}
+
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
-  /** Don't notify the session handler on 401 (used by the session check itself). */
+  /** Don't notify the session / admin auth handlers on 401 (used by the checks themselves). */
   quietSessionErrors?: boolean
+}
+
+function parseRetryAfter(value: string | null): number | null {
+  if (!value) return null
+  const seconds = Number.parseInt(value, 10)
+  return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
 }
 
 function toErrorDetail(status: number, payload: unknown): ErrorDetail {
@@ -104,8 +133,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    const error = new ApiError(response.status, toErrorDetail(response.status, payload))
-    if (error.isSessionError && !quietSessionErrors) sessionErrorHandler?.(error)
+    const error = new ApiError(
+      response.status,
+      toErrorDetail(response.status, payload),
+      parseRetryAfter(response.headers.get('Retry-After')),
+    )
+    if (!quietSessionErrors) {
+      if (error.isSessionError) sessionErrorHandler?.(error)
+      if (error.isAdminAuthError) adminAuthErrorHandler?.(error)
+    }
     throw error
   }
   return payload as T

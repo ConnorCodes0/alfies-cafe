@@ -21,6 +21,13 @@
       },
       "AdminMenuItemList": {
         "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryOptionOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/AdminMenuItemOut"
@@ -30,7 +37,8 @@
           }
         },
         "required": [
-          "items"
+          "items",
+          "categories"
         ],
         "title": "AdminMenuItemList",
         "type": "object"
@@ -218,6 +226,25 @@
           "reason"
         ],
         "title": "BasketProblemOut",
+        "type": "object"
+      },
+      "CategoryOptionOut": {
+        "description": "One option for the add/edit form's category select (Open question 20).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "CategoryOptionOut",
         "type": "object"
       },
       "CategoryOut": {
@@ -1134,11 +1161,16 @@
               }
             ],
             "title": "Provider Reference"
+          },
+          "table_number": {
+            "title": "Table Number",
+            "type": "integer"
           }
         },
         "required": [
           "payment_id",
           "order_id",
+          "table_number",
           "amount",
           "provider_reference",
           "created_at"

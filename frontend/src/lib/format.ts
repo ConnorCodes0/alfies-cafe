@@ -12,6 +12,13 @@ export function formatMoney(value: string): string {
   return `${sign}£${groupedPounds}.${pence.padEnd(2, '0')}`
 }
 
+/** "m:ss" for a countdown in whole seconds (admin login lockout, ui-design §7.1). */
+export function formatCountdown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
 export function pluralise(count: number, singular: string, plural = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : plural}`
 }

@@ -5,12 +5,22 @@
 import { render } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { vi } from 'vitest'
-import type { BasketLineOut, BasketOut, ItemSummary, OrderOut } from '../api/types'
+import type {
+  AdminMenuItemList,
+  AdminMenuItemOut,
+  BasketLineOut,
+  BasketOut,
+  CategoryOptionOut,
+  ItemSummary,
+  ManagerOut,
+  OrderOut,
+} from '../api/types'
 import { routes } from '../routes'
 
 export interface MockResponse {
   status?: number
   body?: unknown
+  headers?: Record<string, string>
 }
 
 export interface ApiCall {
@@ -94,6 +104,50 @@ export function order(overrides: Partial<OrderOut> = {}): OrderOut {
   }
 }
 
+// --- Admin (Phase 8) ---
+
+export const MANAGER: ManagerOut = { username: 'sam', role: 'manager' }
+
+export const CATEGORIES: CategoryOptionOut[] = [
+  { code: 'breakfast', label: 'Breakfast' },
+  { code: 'lunch', label: 'Lunch' },
+  { code: 'light_bites', label: 'Light bites' },
+  { code: 'drinks', label: 'Drinks' },
+  { code: 'cakes_pastries', label: 'Cakes & Pastries' },
+  { code: 'merchandise', label: 'Merchandise' },
+]
+
+export function adminItem(overrides: Partial<AdminMenuItemOut> = {}): AdminMenuItemOut {
+  return {
+    item_id: 1,
+    name: 'Porridge',
+    description: 'Oats, milk, honey',
+    price: '4.00',
+    image_url: '/images/porridge.jpg',
+    category: 'breakfast',
+    category_label: 'Breakfast',
+    average_rating: '4.0',
+    is_available: true,
+    ...overrides,
+  }
+}
+
+export function adminItemList(
+  items: AdminMenuItemOut[] = [adminItem()],
+  categories: CategoryOptionOut[] = CATEGORIES,
+): AdminMenuItemList {
+  return { items, categories }
+}
+
+/** Logged-in manager and an empty "orders needing attention" list by default. */
+export function adminHandlers(handlers: Handlers = {}): Handlers {
+  return {
+    'GET /api/admin/me': { body: MANAGER },
+    'GET /api/admin/orders/undelivered': { body: { orders: [] } },
+    ...handlers,
+  }
+}
+
 export function apiError(status: number, code: string, message = code, extra = {}): MockResponse {
   return { status, body: { detail: { code, message, ...extra } } }
 }
@@ -122,7 +176,12 @@ export function mockApi(handlers: Handlers = {}) {
           : handler
     const status = result.status ?? 200
     const text = result.body === undefined ? '' : JSON.stringify(result.body)
-    return { ok: status >= 200 && status < 300, status, text: async () => text } as Response
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      headers: new Headers(result.headers ?? {}),
+      text: async () => text,
+    } as Response
   })
   vi.stubGlobal('fetch', fetchMock)
   return {

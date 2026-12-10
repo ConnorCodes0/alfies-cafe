@@ -31,6 +31,7 @@ from app.schemas.admin import (
     ManagerOut,
     MenuItemCreate,
     MenuItemUpdate,
+    category_options,
 )
 from app.schemas.common import ErrorResponse
 from app.services.menu import MenuManagementService
@@ -106,7 +107,10 @@ def me(manager: CurrentManager) -> ManagerOut:
 def list_menu_items(_manager: CanView, db: DbSession) -> AdminMenuItemList:
     """Every item that isn't deleted, including disabled ones."""
     items = MenuManagementService(db).list_items()
-    return AdminMenuItemList(items=[AdminMenuItemOut.from_model(item) for item in items])
+    return AdminMenuItemList(
+        items=[AdminMenuItemOut.from_model(item) for item in items],
+        categories=category_options(),
+    )
 
 
 @router.post(

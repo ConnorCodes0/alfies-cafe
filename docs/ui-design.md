@@ -454,7 +454,9 @@ Desktop shows the same data as a table: Name | Category | Price | Rating | Avail
 | 404 | "This item no longer exists" + [Back to items] |
 | Unsaved changes + Cancel/Back | Confirm "Discard changes?" |
 
-Category options: from the API response if Phase 7/8 adds `categories` (Open question 20); otherwise the 6 fixed codes/labels from Open question 1.
+Category options: from the API response's `categories` (Open question 20, added in Phase 8); otherwise the 6 fixed codes/labels from Open question 1.
+
+Phase 8 note (Open question 23): Description and Image URL are also required (*), because the backend rejects blanks.
 
 ### 7.4 Delete confirmation (modal)
 
@@ -541,7 +543,7 @@ Category options: from the API response if Phase 7/8 adds `categories` (Open que
 | Gap | Plan | Open question |
 |---|---|---|
 | No rating submission endpoint, no `is_rated` / order-line id on `OrderOut.items` | Add `POST /api/orders/{id}/ratings` in Phase 7; rating section hidden until then | 19 |
-| No category list endpoint for the admin form | Add `categories` to `GET /api/admin/menu-items` in Phase 8, fallback to the fixed 6 codes | 20 |
+| No category list endpoint for the admin form | **Done (Phase 8):** `categories` added to `GET /api/admin/menu-items`; the form falls back to the fixed 6 codes | 20, 23 |
 | `OrderOut` has no `table_number` | Optional; confirmation header falls back to the session's table number | 20 |
-| `UnresolvedPaymentOut` (reconciliation) has no `table_number`, but §7.5 shows one | Add the field in Phase 8, or drop the table from that row | — |
+| `UnresolvedPaymentOut` (reconciliation) has no `table_number`, but §7.5 shows one | **Done (Phase 8):** `table_number` added | 23 |
 | Placeholder branding | Tokens in one CSS file; swap when the café supplies assets | 21 |

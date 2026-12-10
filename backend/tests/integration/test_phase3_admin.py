@@ -498,6 +498,20 @@ def test_fr18_admin_list_includes_disabled_but_not_deleted(
     assert gone.item_id not in ids
 
 
+def test_fr18_admin_list_includes_category_options(logged_in: TestClient) -> None:
+    """Open question 20: the add/edit form's category select comes from the API."""
+    categories = logged_in.get("/api/admin/menu-items").json()["categories"]
+    assert [c["code"] for c in categories] == [
+        "breakfast",
+        "lunch",
+        "light_bites",
+        "drinks",
+        "cakes_pastries",
+        "merchandise",
+    ]
+    assert {"code": "light_bites", "label": "Light bites"} in categories
+
+
 # --- Open question 13: edit item, including price -----------------------------------------
 
 

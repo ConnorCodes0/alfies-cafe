@@ -57,6 +57,8 @@ class UndeliveredOrderList(BaseModel):
 class UnresolvedPaymentOut(BaseModel):
     payment_id: int
     order_id: int
+    # Phase 8: shown on the "Orders needing attention" page (ui-design.md §7.5).
+    table_number: int
     amount: Money
     provider_reference: str | None
     created_at: datetime | None

@@ -6,6 +6,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import and_, or_, select
+from sqlalchemy.orm import joinedload
 
 from app.data.repositories.base import Repository
 from app.models import (
@@ -227,6 +228,7 @@ class PaymentRepository(Repository):
         return list(
             self.db.scalars(
                 select(Payment)
+                .options(joinedload(Payment.order))
                 .where(Payment.status == PaymentStatus.UNRESOLVED.value)
                 .order_by(Payment.payment_id)
             )

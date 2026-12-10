@@ -151,6 +151,118 @@ export interface RateItemRequest {
   rating: number
 }
 
+// --- Admin: login and menu management (FR18, FR19, NFR7, UC-11 to UC-14) ---
+
+export interface LoginRequest {
+  username: string
+  password: string
+}
+
+export interface ManagerOut {
+  username: string
+  role: string
+}
+
+export interface LoginResponse {
+  manager: ManagerOut
+  expires_at: string
+}
+
+export interface AdminMenuItemOut {
+  item_id: number
+  name: string
+  description: string
+  price: MoneyString
+  image_url: string
+  category: string
+  category_label: string
+  average_rating: RatingString
+  is_available: boolean
+}
+
+/** One option for the add/edit form's category select (Open question 20). */
+export interface CategoryOptionOut {
+  code: string
+  label: string
+}
+
+export interface AdminMenuItemList {
+  items: AdminMenuItemOut[]
+  categories: CategoryOptionOut[]
+}
+
+/** UC-12. `price` is a decimal string such as "3.50" (never a float). */
+export interface MenuItemCreate {
+  name: string
+  description: string
+  price: string
+  image_url: string
+  category: string
+  is_available?: boolean
+}
+
+/** Open question 13: partial update, only the fields that change. */
+export interface MenuItemUpdate {
+  name?: string | null
+  description?: string | null
+  price?: string | null
+  image_url?: string | null
+  category?: string | null
+  is_available?: boolean | null
+}
+
+export interface DeleteRequestOut {
+  item_id: number
+  name: string
+  confirmation_token: string
+  expires_at: string
+}
+
+export interface DeleteConfirm {
+  confirmation_token?: string | null
+}
+
+// --- Admin: POS delivery and reconciliation (FR20, NFR9, UC-15) ---
+
+export interface AdminOrderLineOut {
+  name: string
+  quantity: number
+  unit_price: MoneyString
+}
+
+export interface UndeliveredOrderOut {
+  order_id: number
+  table_number: number
+  total: MoneyString
+  notes: string | null
+  pos_status: PosStatus | string
+  pos_reference: string | null
+  pos_attempts: number
+  pos_last_attempt_at: string | null
+  needs_staff: boolean
+  created_at: string
+  items: AdminOrderLineOut[]
+}
+
+export interface UndeliveredOrderList {
+  orders: UndeliveredOrderOut[]
+}
+
+export interface UnresolvedPaymentOut {
+  payment_id: number
+  order_id: number
+  table_number: number
+  amount: MoneyString
+  provider_reference: string | null
+  created_at: string | null
+}
+
+export interface ReconciliationOut {
+  generated_at: string
+  unresolved_payments: UnresolvedPaymentOut[]
+  undelivered_orders: UndeliveredOrderOut[]
+}
+
 // --- Errors: {"detail": {"code", "message", ...extra}} ---
 
 export interface ErrorDetail {
