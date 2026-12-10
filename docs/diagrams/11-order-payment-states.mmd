@@ -1,0 +1,15 @@
+stateDiagram-v2
+  %% Order payment states (customer_order.payment_status) and the payment attempt behind them.
+  %% "Verifying" is a step in PaymentService.verify_payment only; nothing is stored for it.
+  [*] --> Pending: create order from basket (payment row #n pending)
+  Pending --> Paid: approved (webhook or verify)
+  Pending --> Declined: declined / Session expired / cancelled
+  Pending --> Verifying: result unknown / timeout
+  Verifying --> Paid: provider says approved
+  Verifying --> Declined: provider says declined
+  Verifying --> Unresolved: still unknown
+  Unresolved --> Paid: reconciliation approved
+  Unresolved --> Declined: reconciliation declined
+  Declined --> Pending: customer retries (new payment row)
+  Paid --> [*]: basket cleared, POS status pending (Phase 5)
+  note right of Unresolved: no automatic charge, customer retry blocked

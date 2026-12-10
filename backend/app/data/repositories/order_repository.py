@@ -94,10 +94,52 @@ class PaymentRepository(Repository):
     def get(self, payment_id: int) -> Payment | None:
         return self.db.get(Payment, payment_id)
 
-    def get_by_provider_reference(self, provider_reference: str) -> Payment | None:
-        return self.db.scalar(
-            select(Payment).where(Payment.provider_reference == provider_reference)
+    def get_by_provider_reference(
+        self, provider_reference: str, *, for_update: bool = False
+    ) -> Payment | None:
+        """``for_update=True`` locks the row so duplicate webhooks are applied one after
+        the other and the second one sees the first one's result."""
+        query = select(Payment).where(Payment.provider_reference == provider_reference)
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return self.db.scalar(query)
+
+    def lock(self, payment: Payment) -> Payment:
+        """Re-read ``payment`` with a row lock (``SELECT ... FOR UPDATE``)."""
+        locked = self.db.scalar(
+            select(Payment)
+            .where(Payment.payment_id == payment.payment_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
+        assert locked is not None
+        return locked
+
+    def latest_for_order(self, order: Order) -> Payment | None:
+        return self.db.scalar(
+            select(Payment)
+            .where(Payment.order_id == order.order_id)
+            .order_by(Payment.payment_id.desc())
+            .limit(1)
+        )
+
+    def list_pending_for_session(self, session_id: str) -> list[Payment]:
+        """Open (``pending``) attempts on any of the session's orders."""
+        return list(
+            self.db.scalars(
+                select(Payment)
+                .join(Order)
+                .where(
+                    Order.session_id == session_id,
+                    Payment.status == PaymentStatus.PENDING.value,
+                )
+                .order_by(Payment.payment_id)
+            )
+        )
+
+    def set_provider_reference(self, payment: Payment, provider_reference: str) -> None:
+        payment.provider_reference = provider_reference
+        self.db.flush()
 
     def get_by_idempotency_key(self, idempotency_key: str) -> Payment | None:
         return self.db.scalar(select(Payment).where(Payment.idempotency_key == idempotency_key))

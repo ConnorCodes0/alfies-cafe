@@ -12,21 +12,30 @@ from fastapi.responses import JSONResponse
 
 from app.services.errors import (
     AuthRequired,
+    BasketEmpty,
+    BasketInvalid,
     ConfirmationInvalid,
     ConfirmationRequired,
     DomainError,
     Forbidden,
     InvalidCategory,
     InvalidCredentials,
+    InvalidCustomerDetails,
     InvalidMenuItem,
     InvalidPrice,
     InvalidQuantity,
     InvalidTableReference,
+    InvalidWebhookSignature,
     ItemNotFound,
     ItemNotInBasket,
     ItemUnavailable,
     JsonRequired,
+    OrderAlreadyPaid,
+    OrderNotFound,
     OriginNotAllowed,
+    PaymentInProgress,
+    PaymentUnavailable,
+    PaymentUnresolved,
     SessionExpired,
     SessionNotFound,
     SessionRequired,
@@ -54,6 +63,16 @@ STATUS_FOR_ERROR: dict[type[DomainError], int] = {
     InvalidPrice: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ConfirmationRequired: status.HTTP_428_PRECONDITION_REQUIRED,
     ConfirmationInvalid: status.HTTP_409_CONFLICT,
+    # Checkout and payment (Phase 4).
+    BasketEmpty: status.HTTP_409_CONFLICT,
+    BasketInvalid: status.HTTP_409_CONFLICT,
+    InvalidCustomerDetails: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    OrderNotFound: status.HTTP_404_NOT_FOUND,
+    OrderAlreadyPaid: status.HTTP_409_CONFLICT,
+    PaymentInProgress: status.HTTP_409_CONFLICT,
+    PaymentUnresolved: status.HTTP_409_CONFLICT,
+    PaymentUnavailable: status.HTTP_503_SERVICE_UNAVAILABLE,
+    InvalidWebhookSignature: status.HTTP_400_BAD_REQUEST,
 }
 
 
@@ -69,7 +88,9 @@ async def domain_error_handler(_request: Request, exc: Exception) -> JSONRespons
     )
     headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, TooManyAttempts) else None
     return JSONResponse(
-        status_code=status_code, content=error_body(exc.code, exc.message), headers=headers
+        status_code=status_code,
+        content=jsonable_encoder(error_body(exc.code, exc.message, **exc.extra())),
+        headers=headers,
     )
 
 
