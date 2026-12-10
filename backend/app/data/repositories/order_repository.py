@@ -1,0 +1,119 @@
+"""Data access for customer_order, order_item and payment (FR15-FR17, FR20, NFR9)."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy import select
+
+from app.data.repositories.base import Repository
+from app.models import (
+    CustomerSession,
+    MenuItem,
+    Order,
+    OrderItem,
+    OrderPaymentStatus,
+    Payment,
+    PaymentStatus,
+    POSStatus,
+)
+
+
+@dataclass(frozen=True)
+class OrderLine:
+    """One line to snapshot into an order: the menu item, quantity and price at order time."""
+
+    item: MenuItem
+    quantity: int
+    unit_price: Decimal
+
+
+class OrderRepository(Repository):
+    def get(self, order_id: int) -> Order | None:
+        return self.db.get(Order, order_id)
+
+    def add(
+        self,
+        session: CustomerSession,
+        *,
+        customer_name: str,
+        customer_email: str,
+        customer_phone: str | None,
+        notes: str | None,
+        total: Decimal,
+        lines: Iterable[OrderLine],
+    ) -> Order:
+        """Insert an order and its lines. ``item_name`` and ``unit_price`` are snapshots.
+
+        The checkout service checks the basket isn't empty (FR14) and computes ``total``.
+        """
+        order = Order(
+            session_id=session.session_id,
+            table_id=session.table_id,
+            customer_name=customer_name,
+            customer_email=customer_email,
+            customer_phone=customer_phone,
+            notes=notes,
+            total=total,
+        )
+        order.items = [
+            OrderItem(
+                menu_item=line.item,
+                item_name=line.item.name,
+                quantity=line.quantity,
+                unit_price=line.unit_price,
+            )
+            for line in lines
+        ]
+        self.db.add(order)
+        self.db.flush()
+        return order
+
+    def list_for_session(self, session_id: str) -> list[Order]:
+        return list(
+            self.db.scalars(
+                select(Order).where(Order.session_id == session_id).order_by(Order.order_id)
+            )
+        )
+
+    def list_awaiting_pos(self) -> list[Order]:
+        """Paid orders the POS hasn't confirmed yet - for the retry job (FR20, NFR9)."""
+        return list(
+            self.db.scalars(
+                select(Order)
+                .where(
+                    Order.payment_status == OrderPaymentStatus.PAID.value,
+                    Order.pos_status.in_([POSStatus.PENDING.value, POSStatus.FAILED.value]),
+                )
+                .order_by(Order.order_id)
+            )
+        )
+
+
+class PaymentRepository(Repository):
+    def get(self, payment_id: int) -> Payment | None:
+        return self.db.get(Payment, payment_id)
+
+    def get_by_provider_reference(self, provider_reference: str) -> Payment | None:
+        return self.db.scalar(
+            select(Payment).where(Payment.provider_reference == provider_reference)
+        )
+
+    def get_by_idempotency_key(self, idempotency_key: str) -> Payment | None:
+        return self.db.scalar(select(Payment).where(Payment.idempotency_key == idempotency_key))
+
+    def add(self, order: Order, *, amount: Decimal, idempotency_key: str) -> Payment:
+        payment = Payment(order=order, amount=amount, idempotency_key=idempotency_key)
+        self.db.add(payment)
+        self.db.flush()
+        return payment
+
+    def list_unresolved(self) -> list[Payment]:
+        """Payments whose outcome is unknown - for reconciliation, never re-charged."""
+        return list(
+            self.db.scalars(
+                select(Payment)
+                .where(Payment.status == PaymentStatus.UNRESOLVED.value)
+                .order_by(Payment.payment_id)
+            )
+        )

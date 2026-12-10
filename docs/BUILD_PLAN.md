@@ -25,21 +25,31 @@ The backend is built first (phases 1–5) because the UI design section of the s
 
 ---
 
-## Phase 1 — Data layer
+## Phase 1 — Data layer ✅
 
 Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams/06`).
 
-- [ ] Set up the migrations tool (e.g. Alembic)
-- [ ] Create tables: `menu`, `menu_item`, `cafe_table`, `customer_session`, `basket`, `basket_item`, `customer_order`, `order_item`, `manager`, `payment`
-- [ ] Add constraints from the data dictionary (price ≥ 0, quantity > 0, rating 1–5, unique `qr_reference`, unique basket per session)
-- [ ] Decide `category` values (see Open question 1) and enforce them with a CHECK constraint or enum
-- [ ] Define `payment_status` / `payment.status` values (Open question 3). The diagrams imply at least `pending`, `approved`, `declined` and `unresolved`
-- [ ] One order → many `payment` rows (ERD `||--o{`), so a declined payment followed by a retry keeps both records
-- [ ] Add a POS delivery status to `customer_order` (e.g. `pos_status`: `pending` / `sent` / `confirmed` / `failed`). `diagrams/03` and `08` need it, but it's not in the ERD yet (Open question 10)
-- [ ] Resolve the `MANAGER ||--o{ MENU` relationship, which has no FK column (Open question 11)
-- [ ] Add a ratings table if ratings stay in scope (Open question 4)
-- [ ] Seed script: one menu, sample items in each category (some unavailable), ~10 tables with QR references, one manager account
-- [ ] Data-access layer (repositories) with tests against a test database
+- [x] Set up the migrations tool (e.g. Alembic)
+- [x] Create tables: `menu`, `menu_item`, `cafe_table`, `customer_session`, `basket`, `basket_item`, `customer_order`, `order_item`, `manager`, `payment`
+- [x] Add constraints from the data dictionary (price ≥ 0, quantity > 0, rating 1–5, unique `qr_reference`, unique basket per session)
+- [x] Decide `category` values (see Open question 1) and enforce them with a CHECK constraint or enum
+- [x] Define `payment_status` / `payment.status` values (Open question 3). The diagrams imply at least `pending`, `approved`, `declined` and `unresolved`
+- [x] One order → many `payment` rows (ERD `||--o{`), so a declined payment followed by a retry keeps both records
+- [x] Add a POS delivery status to `customer_order` (e.g. `pos_status`: `pending` / `sent` / `confirmed` / `failed`). `diagrams/03` and `08` need it, but it's not in the ERD yet (Open question 10)
+- [x] Resolve the `MANAGER ||--o{ MENU` relationship, which has no FK column (Open question 11)
+- [x] Add a ratings table if ratings stay in scope (Open question 4)
+- [x] Seed script: one menu, sample items in each category (some unavailable), ~10 tables with QR references, one manager account
+- [x] Data-access layer (repositories) with tests against a test database
+
+**Phase 1 notes (implement step):**
+- Migration: `backend/migrations/versions/0001_initial_schema.py` (`alembic upgrade head` / `alembic downgrade base` from `backend/`). Tests migrate the test DB with Alembic and check the migration matches the ORM models.
+- ORM models stay in `backend/app/models/` (the layout in `CLAUDE.md`); repositories are in `backend/app/data/repositories/`. Repositories flush but never commit; services own the transaction.
+- Seed: `python -m app.data.seed` from `backend/` needs `SEED_MANAGER_PASSWORD` in `backend/.env` (see `.env.example`). 15 items across the 6 categories (3 unavailable), tables `alfies-table-01`…`10`, one manager (Argon2 hash). Safe to re-run.
+- The dev database is migrated to `0001`, but the seed has **not** been run against it yet, because no `SEED_MANAGER_PASSWORD` is set in `.env`. Set one and run the seed.
+- Dropped from the earlier draft models: `customer_session.last_active_at` and the `customer_order.status` lifecycle column (replaced by `pos_status`). Session expiry can add `last_active_at` in a Phase 2 migration if needed.
+- Manager lockout columns (`failed_login_count`, `locked_until`) wait for a Phase 3 migration.
+
+**Phase 1 notes (test step, 2026-12-04):** 101 pytest tests pass against the test database (port 5433), and `ruff check` and `ruff format --check` are clean. The tests prove the migration goes up → down → up and matches the models, the DB rejects bad data for every constraint, and every table supports create/read. They also show Decimal money doesn't drift (2.10 + 0.20 == 2.30) and the seed (both the function and the `main()` command) can run twice with exact counts: 1 menu, 15 items, 3 unavailable, 6 categories, 10 tables, 1 manager. Diagram 10 renders with mermaid-cli. New checks are in `backend/tests/integration/test_phase1_verification.py`. The dev database still isn't seeded (it needs `SEED_MANAGER_PASSWORD`).
 
 **Done when:** migrations run up and down cleanly, the seed loads, and repository tests pass.
 
@@ -191,19 +201,20 @@ Found while reading the design. Resolve these with the client or the team and re
 
 | # | Question | Where it came from | Decision |
 |---|----------|--------------------|----------|
-| 1 | The client listed 6 categories (Breakfast, Lunch, Light bites, Drinks, Cakes & Pastries, Merchandise). The data dictionary has 3 (Food/Drink/Merchandise). Which goes in the DB and the UI? | Client Q3 vs Table 9; stage two notes it as a design choice | |
+| 1 | The client listed 6 categories (Breakfast, Lunch, Light bites, Drinks, Cakes & Pastries, Merchandise). The data dictionary has 3 (Food/Drink/Merchandise). Which goes in the DB and the UI? | Client Q3 vs Table 9; stage two notes it as a design choice | Use the client's 6 categories, stored as codes `breakfast`, `lunch`, `light_bites`, `drinks`, `cakes_pastries`, `merchandise` in `VARCHAR(30)` with a CHECK constraint (not a Postgres ENUM, so it's easy to change). The UI maps codes to labels. (auto-decided by orchestrator, review) |
 | 2 | The client wants card, PayPal, Apple Pay and Google Pay. FR17 only commits to card. Which are in scope? | Client Q8 vs FR17 | |
-| 3 | What are the allowed values for `payment_status` / `payment.status`? Suggested: `pending`, `approved`, `declined`, `unresolved` | Table 9 (TBD), `diagrams/08` | |
-| 4 | Ratings are a project objective, but there's no ratings table and no FR. How are ratings stored and limited (one per order item?) | Objectives vs Tables 3 and 9 | |
+| 3 | What are the allowed values for `payment_status` / `payment.status`? Suggested: `pending`, `approved`, `declined`, `unresolved` | Table 9 (TBD), `diagrams/08` | `payment.status`: `pending`, `approved`, `declined`, `unresolved`. `customer_order.payment_status`: `pending`, `paid`, `declined`, `unresolved` (default `pending`, written only by the service layer; `is_paid()` means `paid`). Both are CHECK constraints. `payment` also gets `idempotency_key` (UNIQUE) and `updated_at`, and `provider_reference` is unique when not NULL. (auto-decided by orchestrator, review) |
+| 4 | Ratings are a project objective, but there's no ratings table and no FR. How are ratings stored and limited (one per order item?) | Objectives vs Tables 3 and 9 | New `item_rating` table: one rating per `order_item` (UNIQUE `order_item_id`), `rating` SMALLINT with CHECK 1–5, plus `item_id`. `menu_item.average_rating` stays as a cached `NUMERIC(2,1)` the service recalculates. Only paid orders can be rated (service rule, Phase 2/7). (auto-decided by orchestrator, review) |
 | 5 | Which POS system does the café use, and does it have an API? | Client Q12, FR20 | |
 | 6 | Which email provider for the receipt email? (Now in `diagrams/03` and `08`, so it's in scope) | Client Q9 | |
 | 7 | Can employees amend/cancel orders through the POS only, or does our system need to receive those updates back? | Employee user needs | |
 | 8 | Python web framework: FastAPI, Flask or Django? | Stage two (not specified) | |
-| 9 | Customer name/email are collected, but `customer_order` has no columns for them. Add them, or store them on the session? The receipt email needs the address | Client Q1 vs Table 9 / `diagrams/10` | |
-| 10 | Where is POS delivery status stored? `diagrams/03` and `08` need a pending/failed state, but the ERD has no column for it | `diagrams/08` vs `diagrams/10` | |
-| 11 | `MANAGER ||--o{ MENU` "manages": add `manager_id` FK to `menu`, or drop the relationship? (Only one café and one menu) | `diagrams/10` | |
-| 12 | The diagrams say "permanently remove" a menu item, but past `order_item`s reference it. Hard delete (with `ON DELETE` rules) or soft delete (`is_deleted`)? | `diagrams/02`, `04`, `09` vs `diagrams/10` | |
+| 9 | Customer name/email are collected, but `customer_order` has no columns for them. Add them, or store them on the session? The receipt email needs the address | Client Q1 vs Table 9 / `diagrams/10` | Store them on `customer_order`: `customer_name VARCHAR(100) NOT NULL`, `customer_email VARCHAR(254) NOT NULL`, `customer_phone VARCHAR(30) NULL`. Collected only at checkout (NFR12); never logged. `order_item` also snapshots `item_name`. (auto-decided by orchestrator, review) |
+| 10 | Where is POS delivery status stored? `diagrams/03` and `08` need a pending/failed state, but the ERD has no column for it | `diagrams/08` vs `diagrams/10` | On `customer_order`: `pos_status` (`pending`/`sent`/`confirmed`/`failed`, default `pending`, CHECK), `pos_reference`, `pos_attempts` (≥ 0), `pos_last_attempt_at`, and `receipt_sent_at` so the receipt is never sent twice. Indexed on `(payment_status, pos_status)` for the retry job. (auto-decided by orchestrator, review) |
+| 11 | `MANAGER ||--o{ MENU` "manages": add `manager_id` FK to `menu`, or drop the relationship? (Only one café and one menu) | `diagrams/10` | Drop the relationship: no `manager_id` FK. There's one café and one menu, and `manager.role` (CHECK `manager`/`admin`) handles authorisation. Removed from `diagrams/10` and `06`. Reversible by adding a nullable FK later. (auto-decided by orchestrator, review) |
+| 12 | The diagrams say "permanently remove" a menu item, but past `order_item`s reference it. Hard delete (with `ON DELETE` rules) or soft delete (`is_deleted`)? | `diagrams/02`, `04`, `09` vs `diagrams/10` | Soft delete: `menu_item.is_deleted` + `deleted_at` (a CHECK keeps them consistent). Soft-deleted items are hidden from every customer query. `order_item.item_id` is `ON DELETE RESTRICT` (an ordered item can't be hard-deleted); `basket_item.item_id` is `ON DELETE CASCADE`. The admin "delete" soft-deletes and the service removes the item from open baskets (Phase 3). (auto-decided by orchestrator, review) |
 | 13 | Updating an existing item/price is a manager need, but no admin diagram includes it. Add an "Edit item" branch? | Manager user needs vs `diagrams/04`, `09` | |
+| 14 | Phase 1 naming and schema details the diagrams don't settle | Phase 1 readiness report (`build-logs/phase-01/02-readiness.md`) | Python class `Table` → `CafeTable` (clashes with SQLAlchemy `Table`); class `Order` maps to table `customer_order`; new `Payment` and `ItemRating` classes; ERD attribute names win over class-diagram names (`qr_reference`, `image_url`, `is_available`). Postgres types: `TIMESTAMPTZ`, `NUMERIC(10,2)` money, `INTEGER GENERATED ALWAYS AS IDENTITY` keys; `session_id` is a server-generated `secrets.token_urlsafe(32)`. UNIQUE `(basket_id, item_id)`. `basket_item.unit_price` is a display cache; only `order_item.unit_price` is the snapshot. `manager.role` CHECK `manager`/`admin`. ORM models in `app/models`, repositories in `app/data/repositories`. Dev QR references are `alfies-table-NN` (real codes in Phase 10). (auto-decided by orchestrator, review) |
 
 ---
 

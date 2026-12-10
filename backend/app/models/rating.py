@@ -1,29 +1,38 @@
-"""Rating entity - deviation (gap G3).
+"""ItemRating entity - not in the Stage One ERD (Open question 4).
 
-Objective 4 requires customers to rate items they ordered, but Stage One has no entity
-for individual ratings (only MenuItem.average_rating). Linking a rating to an OrderItem
-proves the customer actually ordered the item, and unique=True allows one rating each.
+Ratings are a project objective. Linking a rating to an order item proves the customer
+ordered the item, and the UNIQUE order_item_id allows one rating per order line. The
+service layer only allows paid orders to be rated and refreshes menu_item.average_rating.
 """
 
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, SmallInteger, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, utc_now
+from app.models.base import Base, identity_key, utc_now
 
 if TYPE_CHECKING:
+    from app.models.menu import MenuItem
     from app.models.order import OrderItem
 
 
-class Rating(Base):
-    __tablename__ = "rating"
-    __table_args__ = (CheckConstraint("stars >= 1 AND stars <= 5", name="stars_range"),)
+class ItemRating(Base):
+    __tablename__ = "item_rating"
+    __table_args__ = (CheckConstraint("rating >= 1 AND rating <= 5", name="rating_range"),)
 
-    rating_id: Mapped[int] = mapped_column(primary_key=True)
-    order_item_id: Mapped[int] = mapped_column(ForeignKey("order_item.order_item_id"), unique=True)
-    stars: Mapped[int]
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    rating_id: Mapped[int] = mapped_column(identity_key(), primary_key=True)
+    order_item_id: Mapped[int] = mapped_column(
+        ForeignKey("order_item.order_item_id", ondelete="CASCADE"), unique=True
+    )
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("menu_item.item_id", ondelete="RESTRICT"), index=True
+    )
+    rating: Mapped[int] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, server_default=func.now()
+    )
 
     order_item: Mapped["OrderItem"] = relationship()
+    menu_item: Mapped["MenuItem"] = relationship()

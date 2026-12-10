@@ -6,6 +6,7 @@ Defaults are safe for local development only.
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +26,11 @@ class Settings(BaseSettings):
     # Security
     secret_key: str = "change-me-in-env-file"
     session_expiry_minutes: int = 180
+
+    # Seed script (python -m app.data.seed): the manager account it creates. The password
+    # is only ever stored as an Argon2 hash; the seed refuses to run without one.
+    seed_manager_username: str = "manager"
+    seed_manager_password: SecretStr | None = None
 
     # Presentation layer origin(s) allowed to call the API (React dev server by default).
     cors_origins: list[str] = ["http://localhost:5173"]

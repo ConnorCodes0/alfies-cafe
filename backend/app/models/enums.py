@@ -1,30 +1,59 @@
-"""Allowed values for constrained text columns (data dictionary #10, #30, #44)."""
+"""Allowed values for constrained text columns.
+
+Each enum is enforced in the database by a CHECK constraint (not a Postgres ENUM type),
+because a CHECK is easier to change in a later migration. See BUILD_PLAN.md Open
+questions 1, 3 and 10 for the decisions behind these values.
+"""
 
 from enum import StrEnum
 
 
 class MenuCategory(StrEnum):
-    """Decision D2: the client's six categories were consolidated into three."""
+    """Open question 1: the client's six categories, stored as codes. The UI maps codes to
+    labels (e.g. ``cakes_pastries`` -> "Cakes & Pastries")."""
 
-    FOOD = "Food"
-    DRINK = "Drink"
-    MERCHANDISE = "Merchandise"
+    BREAKFAST = "breakfast"
+    LUNCH = "lunch"
+    LIGHT_BITES = "light_bites"
+    DRINKS = "drinks"
+    CAKES_PASTRIES = "cakes_pastries"
+    MERCHANDISE = "merchandise"
 
 
 class PaymentStatus(StrEnum):
-    """Resolves 'allowed values TBD' for CustomerOrder.payment_status and Payment.status."""
+    """Open question 3: ``payment.status`` - the outcome of one attempt with the provider.
+
+    ``unresolved`` means the provider could not confirm the outcome; it is reconciled with
+    the provider and never charged again automatically (diagrams/08).
+    """
 
     PENDING = "pending"
-    SUCCEEDED = "succeeded"
+    APPROVED = "approved"
+    DECLINED = "declined"
+    UNRESOLVED = "unresolved"
+
+
+class OrderPaymentStatus(StrEnum):
+    """Open question 3: ``customer_order.payment_status`` - a summary of the order's payments,
+    written only by the service layer. ``Order.is_paid()`` means ``paid``."""
+
+    PENDING = "pending"
+    PAID = "paid"
+    DECLINED = "declined"
+    UNRESOLVED = "unresolved"
+
+
+class POSStatus(StrEnum):
+    """Open question 10: delivery of a paid order to the café's POS (FR20, diagrams/03, 08)."""
+
+    PENDING = "pending"
+    SENT = "sent"
+    CONFIRMED = "confirmed"
     FAILED = "failed"
 
 
-class OrderStatus(StrEnum):
-    """Order lifecycle, needed to track POS submission (FR20). Not in the original data
-    dictionary - added deviation."""
+class ManagerRole(StrEnum):
+    """Allowed values for ``manager.role`` (NFR7)."""
 
-    PENDING_PAYMENT = "pending_payment"
-    PAID = "paid"
-    SENT_TO_POS = "sent_to_pos"
-    POS_FAILED = "pos_failed"
-    CANCELLED = "cancelled"
+    MANAGER = "manager"
+    ADMIN = "admin"
