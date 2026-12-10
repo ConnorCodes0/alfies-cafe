@@ -130,6 +130,12 @@ def basket_problems(basket: Basket) -> list[dict[str, object]]:
     ]
 
 
+def can_checkout(basket: Basket) -> bool:
+    """FR14 + diagrams/03: the basket can go to checkout only if it isn't empty and every
+    line is still available. Exposed as ``BasketOut.can_checkout`` so the UI never decides."""
+    return not basket.is_empty() and not basket_problems(basket)
+
+
 class CheckoutService:
     """The checkout summary and the final check just before payment."""
 

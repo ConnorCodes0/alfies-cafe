@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.services.errors import (
+    AlreadyRated,
     AuthRequired,
     BasketEmpty,
     BasketInvalid,
@@ -24,10 +25,12 @@ from app.services.errors import (
     InvalidMenuItem,
     InvalidPrice,
     InvalidQuantity,
+    InvalidRating,
     InvalidTableReference,
     InvalidWebhookSignature,
     ItemNotFound,
     ItemNotInBasket,
+    ItemNotInOrder,
     ItemUnavailable,
     JsonRequired,
     OrderAlreadyPaid,
@@ -37,6 +40,7 @@ from app.services.errors import (
     PaymentInProgress,
     PaymentUnavailable,
     PaymentUnresolved,
+    RatingNotAllowed,
     SessionExpired,
     SessionNotFound,
     SessionRequired,
@@ -75,6 +79,11 @@ STATUS_FOR_ERROR: dict[type[DomainError], int] = {
     PaymentUnresolved: status.HTTP_409_CONFLICT,
     PaymentUnavailable: status.HTTP_503_SERVICE_UNAVAILABLE,
     InvalidWebhookSignature: status.HTTP_400_BAD_REQUEST,
+    # Ratings (Phase 7).
+    InvalidRating: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ItemNotInOrder: status.HTTP_404_NOT_FOUND,
+    RatingNotAllowed: status.HTTP_409_CONFLICT,
+    AlreadyRated: status.HTTP_409_CONFLICT,
 }
 
 

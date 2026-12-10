@@ -240,6 +240,33 @@ class PaymentUnavailable(DomainError):
     message = "Card payments are unavailable right now. Nothing has been charged; please try again."
 
 
+# --- Ratings (Phase 7: project objective, Open questions 4 and 19) ---
+
+
+class InvalidRating(DomainError):
+    code = "invalid_rating"
+    message = "A rating must be a whole number of stars from 1 to 5."
+
+
+class ItemNotInOrder(DomainError):
+    code = "item_not_in_order"
+    message = "That item isn't part of this order."
+
+
+class RatingNotAllowed(DomainError):
+    """Only paid orders can be rated (Open question 4)."""
+
+    code = "rating_not_allowed"
+    message = "You can rate your items once your order has been paid."
+
+
+class AlreadyRated(DomainError):
+    """One rating per order line (UNIQUE item_rating.order_item_id)."""
+
+    code = "already_rated"
+    message = "You've already rated this item for this order."
+
+
 class InvalidWebhookSignature(DomainError):
     code = "invalid_signature"
     message = "The webhook signature is not valid."

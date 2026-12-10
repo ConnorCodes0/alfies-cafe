@@ -3,10 +3,16 @@ customer session; a session can only see its own orders."""
 
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentSession, OrderServiceDep
-from app.schemas.checkout import CheckoutStartedOut, CreateOrderRequest, OrderOut
+from app.api.deps import CurrentSession, DbSession, OrderServiceDep
+from app.schemas.checkout import (
+    CheckoutStartedOut,
+    CreateOrderRequest,
+    OrderOut,
+    RateItemRequest,
+)
 from app.schemas.common import ErrorResponse
 from app.services.orders import CustomerDetails
+from app.services.ratings import RatingService
 
 router = APIRouter(
     prefix="/api/orders",
@@ -62,5 +68,29 @@ def retry_payment(
     response_model=OrderOut,
     responses={404: {"model": ErrorResponse, "description": "order_not_found"}},
 )
-def get_order(order_id: int, session: CurrentSession, orders: OrderServiceDep) -> OrderOut:
-    return OrderOut.from_model(orders.get_order(session, order_id))
+def get_order(
+    order_id: int, session: CurrentSession, orders: OrderServiceDep, db: DbSession
+) -> OrderOut:
+    order = orders.get_order(session, order_id)
+    return OrderOut.from_model(order, RatingService(db).rated_item_ids(order))
+
+
+@router.post(
+    "/{order_id}/ratings",
+    status_code=status.HTTP_201_CREATED,
+    response_model=OrderOut,
+    responses={
+        404: {"model": ErrorResponse, "description": "order_not_found / item_not_in_order"},
+        409: {"model": ErrorResponse, "description": "rating_not_allowed / already_rated"},
+        422: {"model": ErrorResponse, "description": "invalid_rating"},
+    },
+)
+def rate_item(
+    order_id: int, body: RateItemRequest, session: CurrentSession, db: DbSession
+) -> OrderOut:
+    """Rate one line of the session's own paid order, 1-5 stars, once (Open question 19).
+    Returns the order with ``is_rated`` updated, without re-checking the payment."""
+    ratings = RatingService(db)
+    rating = ratings.rate_order_item(session, order_id, body.item_id, body.rating)
+    order = rating.order_item.order
+    return OrderOut.from_model(order, ratings.rated_item_ids(order))
