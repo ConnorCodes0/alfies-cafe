@@ -1,6 +1,7 @@
 """Shared FastAPI dependencies for the customer and admin APIs."""
 
 from collections.abc import Callable
+from functools import lru_cache
 from typing import Annotated
 
 from fastapi import Cookie, Depends, Request
@@ -10,7 +11,11 @@ from app.core.config import get_settings
 from app.data.database import get_db
 from app.integrations.email import EmailService
 from app.integrations.factory import build_email_service, build_pos_client
-from app.integrations.payment import PaymentGateway, StripePaymentGateway
+from app.integrations.payment import (
+    FakePaymentGateway,
+    PaymentGateway,
+    StripePaymentGateway,
+)
 from app.integrations.pos import DeferredPOSService, POSClient, POSService
 from app.models import AdminAction, CustomerSession, Manager
 from app.services.auth import (
@@ -50,8 +55,16 @@ CurrentSession = Annotated[CustomerSession, Depends(get_current_session)]
 # --- Payment provider and POS (Phase 4). Tests override these with fakes. ---
 
 
+@lru_cache
+def _fake_gateway() -> FakePaymentGateway:
+    """One in-memory gateway per process (PAYMENT_PROVIDER=fake, load testing only)."""
+    return FakePaymentGateway()
+
+
 def get_payment_gateway() -> PaymentGateway:
     settings = get_settings()
+    if settings.payment_provider == "fake":
+        return _fake_gateway()
     return StripePaymentGateway(settings.stripe_secret_key, settings.stripe_webhook_secret)
 
 

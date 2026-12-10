@@ -293,7 +293,10 @@ export function CheckoutPage() {
 
         <p className="muted">
           We use your details only for this order and your receipt. You pay on Stripe&apos;s
-          secure page by card, Apple Pay or Google Pay. Paying cash? Please order at the till.
+          secure page by card, Apple Pay or Google Pay. Paying cash? Please order at the till.{' '}
+          <Link to="/privacy" target="_blank" rel="noopener">
+            Privacy notice
+          </Link>
         </p>
 
         <div className="sticky-action">

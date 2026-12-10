@@ -23,6 +23,7 @@ from app.api import (
 )
 from app.api.errors import register_error_handlers
 from app.core.config import get_settings
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.jobs.scheduler import start_scheduler
 
 
@@ -51,6 +52,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    # Added last so it is outermost: headers go on every response, CORS ones included.
+    app.add_middleware(SecurityHeadersMiddleware, settings=settings)
 
     register_error_handlers(app)
     app.include_router(health.router)

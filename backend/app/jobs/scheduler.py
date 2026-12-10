@@ -8,6 +8,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from app.core.config import Settings
 from app.jobs.reconcile import run_scheduled
+from app.jobs.retention import run_scheduled as run_retention
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,15 @@ def start_scheduler(settings: Settings) -> BackgroundScheduler | None:
         "interval",
         seconds=settings.pos_retry_seconds,
         id="pos-retry-and-reconciliation",
+        max_instances=1,
+        coalesce=True,
+    )
+    # NFR12: anonymise customer details past the retention period (daily by default).
+    scheduler.add_job(
+        run_retention,
+        "interval",
+        hours=settings.retention_job_hours,
+        id="customer-data-retention",
         max_instances=1,
         coalesce=True,
     )

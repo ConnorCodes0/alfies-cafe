@@ -454,7 +454,8 @@ def test_nfr8_live_stripe_keys_refused_outside_production() -> None:
         Settings(environment="development", stripe_secret_key="sk_live_abc")
     with pytest.raises(ValidationError):
         Settings(environment="test", stripe_publishable_key="pk_live_abc")
-    assert Settings(environment="production", stripe_secret_key="sk_live_abc")
+    # Production also needs a strong SECRET_KEY (Phase 9 security pass).
+    assert Settings(environment="production", stripe_secret_key="sk_live_abc", secret_key="s" * 32)
     assert Settings(environment="development", stripe_secret_key="sk_test_abc")
 
 

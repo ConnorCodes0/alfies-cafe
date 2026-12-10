@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.orm import joinedload
 
 from app.data.repositories.base import Repository
@@ -19,6 +19,7 @@ from app.models import (
     PaymentStatus,
     POSStatus,
 )
+from app.models.order import ANONYMISED_EMAIL, ANONYMISED_NAME
 
 
 @dataclass(frozen=True)
@@ -155,12 +156,31 @@ class OrderRepository(Repository):
                 Order.payment_status == OrderPaymentStatus.PAID.value,
                 Order.pos_status == POSStatus.CONFIRMED.value,
                 Order.receipt_sent_at.is_(None),
+                # Anonymised orders (NFR12 retention) have no address to send to.
+                Order.customer_email != ANONYMISED_EMAIL,
             )
             .order_by(Order.order_id)
         )
         if limit is not None:
             query = query.limit(limit)
         return list(self.db.scalars(query))
+
+    def anonymise_customer_details_before(self, cutoff: datetime) -> int:
+        """NFR12 storage limitation: blank the customer's name, email, phone and notes on
+        orders created before ``cutoff``. Totals, items and payment/POS status are kept for
+        the café's accounts. Returns how many orders were changed (not committed)."""
+        result = self.db.execute(
+            update(Order)
+            .where(Order.created_at < cutoff, Order.customer_email != ANONYMISED_EMAIL)
+            .values(
+                customer_name=ANONYMISED_NAME,
+                customer_email=ANONYMISED_EMAIL,
+                customer_phone=None,
+                notes=None,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        return int(result.rowcount or 0)
 
 
 class PaymentRepository(Repository):
