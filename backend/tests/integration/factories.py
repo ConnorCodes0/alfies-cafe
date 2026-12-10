@@ -12,11 +12,20 @@ from app.data.repositories import (
     SessionRepository,
     TableRepository,
 )
-from app.models import CustomerSession, Menu, MenuCategory, MenuItem, Order
+from app.models import CafeTable, CustomerSession, Menu, MenuCategory, MenuItem, Order
 
 
 def make_menu(db: Session) -> Menu:
     return MenuRepository(db).add_menu("Test menu")
+
+
+def first_or_new_menu(db: Session) -> Menu:
+    """The menu the customer API serves (the first one), creating it if needed."""
+    return MenuRepository(db).get_first_menu() or make_menu(db)
+
+
+def make_table(db: Session, qr_reference: str | None = None) -> CafeTable:
+    return TableRepository(db).add(qr_reference or f"test-{secrets.token_hex(6)}")
 
 
 def make_item(

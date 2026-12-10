@@ -69,6 +69,16 @@ class MenuRepository(Repository):
             query = query.where(MenuItem.category == MenuCategory(category).value)
         return list(self.db.scalars(query.order_by(MenuItem.name)))
 
+    def list_popular(self, menu_id: int, *, limit: int) -> list[MenuItem]:
+        """Available items, highest average rating first, unrated items last (FR9)."""
+        query = (
+            self._live_items(menu_id)
+            .where(MenuItem.is_available.is_(True))
+            .order_by(MenuItem.average_rating.desc().nulls_last(), MenuItem.name)
+            .limit(limit)
+        )
+        return list(self.db.scalars(query))
+
     def add_item(
         self,
         menu: Menu,

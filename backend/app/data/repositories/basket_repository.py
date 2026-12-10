@@ -16,8 +16,22 @@ class BasketRepository(Repository):
     def get(self, basket_id: int) -> Basket | None:
         return self.db.get(Basket, basket_id)
 
-    def get_for_session(self, session_id: str) -> Basket | None:
-        return self.db.scalar(select(Basket).where(Basket.session_id == session_id))
+    def get_for_session(self, session_id: str, *, for_update: bool = False) -> Basket | None:
+        """The session's basket. ``for_update=True`` locks the basket row
+        (``SELECT ... FOR UPDATE``) until the transaction ends, so two requests changing
+        the same basket at once are applied one after the other (NFR2)."""
+        query = select(Basket).where(Basket.session_id == session_id)
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        return self.db.scalar(query)
+
+    def add(self, session_id: str) -> Basket:
+        """Create an empty basket for a session that has none (normally made with the
+        session by ``SessionRepository.create``)."""
+        basket = Basket(session_id=session_id)
+        self.db.add(basket)
+        self.db.flush()
+        return basket
 
     def get_line(self, basket: Basket, item_id: int) -> BasketItem | None:
         return self.db.scalar(

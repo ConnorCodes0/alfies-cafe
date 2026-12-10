@@ -55,20 +55,29 @@ Covers: Data dictionary (Table 9), ERD (`diagrams/10`), class diagram (`diagrams
 
 ---
 
-## Phase 2 — Customer core: table, menu, basket
+## Phase 2 — Customer core: table, menu, basket ✅
 
 Covers: FR1–FR8, FR10–FR13 · UC-1 to UC-8 · `diagrams/07` (QR + basket) and the top half of `diagrams/03`.
 
-- [ ] `GET /t/{qr_reference}` → validates the reference, creates a `CustomerSession` and returns the session ID and table (FR1, FR2)
-- [ ] Invalid/unknown QR reference → "invalid QR" message, no session created (`diagrams/03`, `07`)
-- [ ] `GET /menu` → items grouped by category, including availability (FR3)
-- [ ] `GET /menu/items/{id}` → name, image, description, price, average rating (FR4, FR5)
-- [ ] Search by name/keyword and filter by category (FR7). An empty result returns a friendly message (FR8)
-- [ ] Basket: add item, remove item, update quantity (FR10, FR11)
-- [ ] Reject adding unavailable items (FR6)
-- [ ] Basket response shows name, unit price, quantity and subtotal per line, plus the total (FR12, FR13). Calculated server-side with `Decimal`
-- [ ] Basket persists per session so a lost connection doesn't lose progress (client Q14, NFR9)
-- [ ] (Could) popular/recommended items (FR9)
+- [x] `POST /api/sessions {qr_reference}` → validates the reference, creates a `CustomerSession` and returns the table; the session ID is set as an HttpOnly cookie, not returned in the body (FR1, FR2). (Was `GET /t/{qr_reference}` returning the session ID; changed in the Phase 2 readiness check — auto-decided by orchestrator, review)
+- [x] Invalid/unknown QR reference → 404 `invalid_qr` message, no session created (`diagrams/03`, `07`)
+- [x] `GET /api/menu` → items grouped by category, including availability (FR3)
+- [x] `GET /api/menu/items/{id}` → name, image, description, price, average rating (FR4, FR5)
+- [x] Search by name/keyword and filter by category (FR7). An empty result returns a friendly message (FR8)
+- [x] Basket: add item, remove item, update quantity (FR10, FR11)
+- [x] Reject adding unavailable items (FR6)
+- [x] Basket response shows name, unit price, quantity and subtotal per line, plus the total (FR12, FR13). Calculated server-side with `Decimal`
+- [x] Basket persists per session so a lost connection doesn't lose progress (client Q14, NFR9)
+- [x] (Could) popular/recommended items (FR9): `GET /api/menu/popular`, by average rating only until paid orders exist (Phase 4)
+
+**Phase 2 notes (implement step, 2026-12-04):**
+- API contract: `build-logs/phase-02/01-readiness.md` section 2 (Open question 15). Routes are in `app/api/{sessions,menu,basket}.py`, schemas in `app/schemas/`, shared dependencies (`get_current_session`, cookie name `alfies_session`) in `app/api/deps.py`.
+- Services follow `diagrams/06`/`07`: `TableService.validate_reference` and `CustomerSessionService.start_session`/`get_session` (`app/services/qr_table.py`), `MenuService.get_items`/`search_items`/`get_item_details`/`get_popular_items` (`app/services/menu.py`), `BasketService.add_item`/`update_quantity`/`remove_item`/`get_basket`/`recalculate` (`app/services/basket_checkout.py`). Domain errors are in `app/services/errors.py`; `app/api/errors.py` maps them to HTTP and gives every error (including request validation) the body `{"detail": {"code", "message"}}`.
+- `BasketRepository.get_for_session(..., for_update=True)` locks the basket row for each basket change (NFR2); `BasketRepository.add` and `MenuRepository.list_popular` were added. No migration.
+- 70 new tests in `tests/integration/test_phase2_{sessions,menu,basket}.py` (171 in total pass). The `api` fixture in `tests/conftest.py` runs API requests on the rolled-back test session.
+- Not tested yet: two truly concurrent requests on one basket (needs committed data on two connections) — Phase 9 load test.
+
+**Phase 2 notes (test step, 2026-12-04):** 181 pytest tests pass against the test database, and `ruff check` and `ruff format --check` are clean. The test step added `tests/integration/test_phase2_verification.py` (10 tests) for gaps the implement tests didn't pin down: every one of the 6 categories is listed (FR3); a rejected unavailable item leaves a non-empty basket byte-for-byte unchanged (FR6); a full add → merge → add → update → 0/negative rejected → remove walk-through with Decimal totals checked against the lines and the stored `basket.total` after every step (FR10–FR13); reconnecting returns an identical basket (NFR9/Q14); and session B can't read, change or remove session A's basket lines, at both API and service level. Every `diagrams/07` message and branch has a backend test; only the UI "display …" steps aren't covered, because the customer frontend is Phase 6/7.
 
 **Done when:** every listed FR has at least one passing pytest named after it.
 
@@ -215,6 +224,7 @@ Found while reading the design. Resolve these with the client or the team and re
 | 12 | The diagrams say "permanently remove" a menu item, but past `order_item`s reference it. Hard delete (with `ON DELETE` rules) or soft delete (`is_deleted`)? | `diagrams/02`, `04`, `09` vs `diagrams/10` | Soft delete: `menu_item.is_deleted` + `deleted_at` (a CHECK keeps them consistent). Soft-deleted items are hidden from every customer query. `order_item.item_id` is `ON DELETE RESTRICT` (an ordered item can't be hard-deleted); `basket_item.item_id` is `ON DELETE CASCADE`. The admin "delete" soft-deletes and the service removes the item from open baskets (Phase 3). (auto-decided by orchestrator, review) |
 | 13 | Updating an existing item/price is a manager need, but no admin diagram includes it. Add an "Edit item" branch? | Manager user needs vs `diagrams/04`, `09` | |
 | 14 | Phase 1 naming and schema details the diagrams don't settle | Phase 1 readiness report (`build-logs/phase-01/02-readiness.md`) | Python class `Table` → `CafeTable` (clashes with SQLAlchemy `Table`); class `Order` maps to table `customer_order`; new `Payment` and `ItemRating` classes; ERD attribute names win over class-diagram names (`qr_reference`, `image_url`, `is_available`). Postgres types: `TIMESTAMPTZ`, `NUMERIC(10,2)` money, `INTEGER GENERATED ALWAYS AS IDENTITY` keys; `session_id` is a server-generated `secrets.token_urlsafe(32)`. UNIQUE `(basket_id, item_id)`. `basket_item.unit_price` is a display cache; only `order_item.unit_price` is the snapshot. `manager.role` CHECK `manager`/`admin`. ORM models in `app/models`, repositories in `app/data/repositories`. Dev QR references are `alfies-table-NN` (real codes in Phase 10). (auto-decided by orchestrator, review) |
+| 15 | Phase 2 customer API contract and session handling (the implement prompt asked for an "approved contract") | Phase 2 readiness report (`build-logs/phase-02/01-readiness.md`) | Used the readiness report's contract as-is: every route under `/api`; `POST /api/sessions` (not `GET /t/{ref}`, so link previewers can't create sessions); the session ID lives only in an HttpOnly, SameSite=Lax cookie `alfies_session` (Path `/api`, Secure outside development), never in the body; sessions expire a fixed `SESSION_EXPIRY_MINUTES` (180) after `started_at` (no migration); rescanning the same table reuses the session (200), a different table starts a new one. Money is sent as two-decimal JSON strings. Errors are `{"detail": {"code", "message"}}` (404 `invalid_qr`/`item_not_found`/`item_not_in_basket`, 409 `item_unavailable`, 401 `session_required`/`session_expired`, 422 `invalid_category`/`quantity_out_of_range`/`validation_error`). Basket routes use the menu `item_id`; quantity 1–99, adding an existing item adds to its line (capped at 99), PATCH 0 is rejected (use DELETE). Every basket read or change refreshes `unit_price` from the menu, drops soft-deleted lines and saves the recalculated total; unavailable lines stay, marked `is_available: false`. The menu is public; basket routes need the session. FR9 is implemented (by average rating). `CafeTable.validateReference` / `CustomerSession.startSession` from `diagrams/06` live in `TableService` / `CustomerSessionService` (they need the database), so the diagram is unchanged. Added by the implement step: an unavailable line's quantity can be reduced or removed but not increased (409). (auto-decided by orchestrator, review) |
 
 ---
 

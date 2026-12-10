@@ -7,7 +7,8 @@ Interactive API docs are then available at http://localhost:8000/docs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health
+from app.api import basket, health, menu, sessions
+from app.api.errors import register_error_handlers
 from app.core.config import get_settings
 
 
@@ -26,7 +27,11 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(sessions.router)
+    app.include_router(menu.router)
+    app.include_router(basket.router)
     return app
 
 
