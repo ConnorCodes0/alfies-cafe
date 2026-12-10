@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Flat white: a cup of double espresso with steamed milk and latte art, seen from above</title>
+  <rect width="400" height="300" fill="#dcebf3"/>
+  <circle cx="204" cy="156" r="122" fill="#b8cbd6"/>
+  <circle cx="200" cy="150" r="122" fill="#fbfaf6"/>
+  <circle cx="200" cy="150" r="104" fill="#eeeae2"/>
+  <!-- handle -->
+  <rect x="268" y="134" width="64" height="32" rx="16" fill="#ffffff" stroke="#e1dbd0" stroke-width="3"/>
+  <!-- cup -->
+  <circle cx="200" cy="150" r="86" fill="#ffffff" stroke="#e1dbd0" stroke-width="3"/>
+  <circle cx="200" cy="150" r="72" fill="#9a6035"/>
+  <circle cx="200" cy="150" r="64" fill="#c8915f"/>
+  <!-- latte art: rosetta heart -->
+  <path d="M200 196 q-50 -28 -44 -64 q6 -26 30 -22 q12 2 14 16 q2 -14 14 -16 q24 -4 30 22 q6 36 -44 64 z" fill="#f6ead8"/>
+  <path d="M200 186 q-30 -20 -26 -46 q4 -14 16 -12 q8 2 10 12 q2 -10 10 -12 q12 -2 16 12 q4 26 -26 46 z" fill="#c8915f"/>
+  <path d="M200 178 q-16 -14 -14 -30 q2 -6 8 -6 q6 2 6 10 q0 -8 6 -10 q6 0 8 6 q2 16 -14 30 z" fill="#f6ead8"/>
+  <!-- spoon -->
+  <ellipse cx="118" cy="232" rx="16" ry="11" fill="#c9ccd1" transform="rotate(-30 118 232)"/>
+  <rect x="124" y="196" width="8" height="44" rx="4" fill="#c9ccd1" transform="rotate(60 128 218)"/>
+</svg>

@@ -6,7 +6,7 @@ Customer-facing queries never return soft-deleted items (Open question 12).
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, func, or_, select
 
 from app.data.repositories.base import Repository
 from app.models import Menu, MenuCategory, MenuItem
@@ -109,6 +109,12 @@ class MenuRepository(Repository):
             setattr(item, field_name, value)
         self.db.flush()
         return item
+
+    def count_items_with_image(self, image_url: str) -> int:
+        """How many items (deleted ones included) still point at this image URL, so a
+        shared uploaded file is never deleted from under another item."""
+        query = select(func.count()).select_from(MenuItem).where(MenuItem.image_url == image_url)
+        return self.db.scalar(query) or 0
 
     def soft_delete_item(self, item: MenuItem, *, when: datetime | None = None) -> None:
         """Hide an item everywhere without breaking order history. The service layer

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Halloumi salad: grilled halloumi, quinoa, roasted peppers and pomegranate in a bowl</title>
+  <rect width="400" height="300" fill="#e3efd9"/>
+  <circle cx="204" cy="156" r="126" fill="#c9d6bd"/>
+  <circle cx="200" cy="150" r="126" fill="#2f5d50"/>
+  <circle cx="200" cy="150" r="110" fill="#f5f2ea"/>
+  <!-- leaves -->
+  <g fill="#6aa84f"><path d="M110 150 q10 -50 60 -50 q-10 40 -60 50 z"/><path d="M290 150 q-10 50 -60 52 q8 -42 60 -52 z"/><path d="M160 220 q30 -20 64 2 q-34 18 -64 -2 z"/></g>
+  <!-- quinoa -->
+  <path d="M120 160 q10 -60 80 -66 q74 0 84 60 q4 60 -80 66 q-86 0 -84 -60 z" fill="#eadcae"/>
+  <g fill="#d2bd82"><circle cx="140" cy="150" r="3"/><circle cx="150" cy="170" r="3"/><circle cx="170" cy="190" r="3"/><circle cx="266" cy="150" r="3"/><circle cx="256" cy="180" r="3"/><circle cx="230" cy="200" r="3"/><circle cx="160" cy="120" r="3"/><circle cx="246" cy="112" r="3"/><circle cx="200" cy="110" r="3"/></g>
+  <!-- roasted peppers -->
+  <g stroke-linecap="round" fill="none" stroke-width="12"><path d="M138 184 q16 -10 30 4" stroke="#d63a2a"/><path d="M240 196 q16 -12 30 -2" stroke="#f2b22b"/><path d="M146 128 q14 -12 30 -6" stroke="#f2b22b"/><path d="M252 124 q16 2 22 16" stroke="#d63a2a"/></g>
+  <!-- halloumi -->
+  <g transform="rotate(-18 200 150)">
+    <rect x="160" y="120" width="44" height="64" rx="6" fill="#f7eed2" stroke="#e4d6ad" stroke-width="2"/>
+    <rect x="208" y="116" width="44" height="64" rx="6" fill="#f7eed2" stroke="#e4d6ad" stroke-width="2"/>
+    <g stroke="#9a6a35" stroke-width="5" stroke-linecap="round"><path d="M168 136 l28 0 M168 152 l28 0 M168 168 l28 0 M216 132 l28 0 M216 148 l28 0 M216 164 l28 0"/></g>
+  </g>
+  <!-- pomegranate -->
+  <g fill="#b81c3a"><circle cx="150" cy="104" r="5"/><circle cx="268" cy="168" r="5"/><circle cx="196" cy="206" r="5"/><circle cx="134" cy="160" r="5"/><circle cx="280" cy="132" r="5"/><circle cx="214" cy="96" r="5"/><circle cx="176" cy="196" r="5"/><circle cx="244" cy="214" r="5"/></g>
+  <g fill="#f07e93"><circle cx="148" cy="102" r="1.6"/><circle cx="266" cy="166" r="1.6"/><circle cx="194" cy="204" r="1.6"/><circle cx="132" cy="158" r="1.6"/><circle cx="278" cy="130" r="1.6"/><circle cx="212" cy="94" r="1.6"/></g>
+</svg>

@@ -10,13 +10,18 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.data.database import get_db
 from app.integrations.email import EmailService
-from app.integrations.factory import build_email_service, build_pos_client
+from app.integrations.factory import (
+    build_email_service,
+    build_image_storage,
+    build_pos_client,
+)
 from app.integrations.payment import (
     FakePaymentGateway,
     PaymentGateway,
     StripePaymentGateway,
 )
 from app.integrations.pos import DeferredPOSService, POSClient, POSService
+from app.integrations.storage import ImageStorage
 from app.models import AdminAction, CustomerSession, Manager
 from app.services.auth import (
     DEFAULT_POLICY,
@@ -25,7 +30,14 @@ from app.services.auth import (
     PermissionPolicy,
     get_login_rate_limiter,
 )
-from app.services.errors import JsonRequired, OriginNotAllowed, SessionRequired
+from app.services.errors import (
+    ImageTooLarge,
+    JsonRequired,
+    OriginNotAllowed,
+    SessionRequired,
+    UploadRequired,
+)
+from app.services.menu_images import MenuImageService, too_large_message
 from app.services.notifications import ReceiptService
 from app.services.orders import OrderService, PaymentService
 from app.services.pos_delivery import POSDeliveryService
@@ -150,6 +162,53 @@ def require_json_write(request: Request) -> None:
         raise JsonRequired()
 
 
+# --- Menu item image upload (FR18). Tests override get_image_storage with a temp folder. ---
+
+UPLOAD_HEADER = "x-requested-with"
+UPLOAD_HEADER_VALUE = "XMLHttpRequest"
+# Room for the multipart boundaries and part headers around the file itself.
+MULTIPART_OVERHEAD_BYTES = 64 * 1024
+
+
+def get_image_storage() -> ImageStorage:
+    return build_image_storage(get_settings())
+
+
+ImageStorageDep = Annotated[ImageStorage, Depends(get_image_storage)]
+
+
+def get_menu_image_service(db: DbSession, storage: ImageStorageDep) -> MenuImageService:
+    settings = get_settings()
+    return MenuImageService(
+        db,
+        storage,
+        max_bytes=settings.max_upload_mb * 1024 * 1024,
+        max_width=settings.image_max_width,
+    )
+
+
+MenuImageServiceDep = Annotated[MenuImageService, Depends(get_menu_image_service)]
+
+
+def require_image_upload(request: Request) -> None:
+    """CSRF protection for the one non-JSON admin write (with the SameSite=Strict
+    cookie): an allowed ``Origin`` if one is sent, ``multipart/form-data``, and the
+    ``X-Requested-With`` header, which a cross-site HTML form can't add. Also refuses a
+    declared ``Content-Length`` over the limit before any of the body is read (413)."""
+    origin = request.headers.get("origin")
+    if origin is not None and origin not in get_settings().cors_origins:
+        raise OriginNotAllowed()
+    content_type = request.headers.get("content-type", "")
+    if content_type.split(";", 1)[0].strip().lower() != "multipart/form-data":
+        raise UploadRequired()
+    if request.headers.get(UPLOAD_HEADER) != UPLOAD_HEADER_VALUE:
+        raise UploadRequired()
+    max_bytes = get_settings().max_upload_mb * 1024 * 1024
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > max_bytes + MULTIPART_OVERHEAD_BYTES:
+        raise ImageTooLarge(too_large_message(max_bytes))
+
+
 def get_current_manager(auth: AuthServiceDep, admin_token: AdminCookie = None) -> Manager:
     """Check 1 (diagrams/09): a valid admin session, otherwise 401 ``auth_required``."""
     return auth.get_manager_for_token(admin_token)
@@ -187,11 +246,14 @@ __all__ = [
     "get_current_session",
     "get_db",
     "get_email_service",
+    "get_image_storage",
+    "get_menu_image_service",
     "get_payment_gateway",
     "get_pos_client",
     "get_pos_delivery_service",
     "get_pos_service",
     "get_permission_policy",
+    "require_image_upload",
     "require_json_write",
     "require_permission",
 ]

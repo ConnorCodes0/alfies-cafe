@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Cheese toastie: toasted bloomer filled with melted cheddar and red onion chutney, cut in half</title>
+  <rect width="400" height="300" fill="#f8dcc4"/>
+  <ellipse cx="200" cy="244" rx="160" ry="28" fill="#fffdf8"/>
+  <ellipse cx="200" cy="244" rx="136" ry="19" fill="#f2ebe0"/>
+  <!-- back half: toasted top crust -->
+  <path d="M74 232 l92 -146 l14 146 z" fill="#e7ad62" stroke="#9a5722" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="none" stroke="#b9732f" stroke-width="5" stroke-linecap="round" opacity="0.6"><path d="M108 210 l34 -52"/><path d="M126 220 l30 -46"/></g>
+  <!-- front half: cut face showing the filling -->
+  <path d="M196 232 l14 -146 l122 146 z" fill="#f3dca9" stroke="#9a5722" stroke-width="5" stroke-linejoin="round"/>
+  <!-- melted cheddar -->
+  <path d="M211 110 l100 122 l-30 0 l-74 -90 z" fill="#f6c22d"/>
+  <!-- red onion chutney -->
+  <path d="M214 132 l72 100" stroke="#7a2441" stroke-width="7" stroke-linecap="round"/>
+  <!-- cheese drips over the crust -->
+  <path d="M286 232 q2 14 -4 22 q14 0 14 -22 z" fill="#f6c22d"/>
+  <path d="M206 148 q-10 8 -8 22 q8 -6 10 -14 z" fill="#f6c22d"/>
+</svg>

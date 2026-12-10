@@ -36,6 +36,7 @@ Pygments==2.21.0
 pytest==9.2.0
 pytest-cov==7.1.0
 python-dotenv==1.2.4
+python-multipart==0.0.34
 PyYAML==6.0.4
 qrcode==8.2
 requests==2.34.2

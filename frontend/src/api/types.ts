@@ -196,7 +196,8 @@ export interface MenuItemCreate {
   name: string
   description: string
   price: string
-  image_url: string
+  /** Leave out when a photo is uploaded straight after: the server stores a placeholder. */
+  image_url?: string | null
   category: string
   is_available?: boolean
 }

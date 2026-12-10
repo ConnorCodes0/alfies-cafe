@@ -124,6 +124,32 @@ class JsonRequired(DomainError):
     message = "Admin requests must be sent as JSON."
 
 
+class UploadRequired(DomainError):
+    """CSRF protection for the image upload: multipart/form-data from the admin app
+    (with its ``X-Requested-With`` header, which a cross-site form can't send)."""
+
+    code = "upload_required"
+    message = "Images must be uploaded from the admin page as a file."
+
+
+# --- Menu item images (FR18, UC-12/13) ---
+
+
+class ImageTooLarge(DomainError):
+    code = "image_too_large"
+    message = "That image is too large."
+
+
+class UnsupportedImageType(DomainError):
+    code = "unsupported_image_type"
+    message = "Only JPEG, PNG and WebP images can be uploaded."
+
+
+class InvalidImage(DomainError):
+    code = "invalid_image"
+    message = "That file isn't a valid image, or it's damaged. Please choose another."
+
+
 class InvalidMenuItem(DomainError):
     """A required field is blank or a value is not allowed (UC-12)."""
 

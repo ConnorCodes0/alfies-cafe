@@ -93,6 +93,14 @@ class Settings(BaseSettings):
     email_from: str = "Alfie's Café <orders@alfies-cafe.local>"
     cafe_name: str = "Alfie's Café"
 
+    # Menu item image upload (FR18, UC-12/13). Files are re-encoded by Pillow and stored
+    # under UPLOAD_DIR (relative to backend/) with random names; MEDIA_URL_PREFIX is where
+    # the API serves them and the start of every stored upload's image_url.
+    upload_dir: str = "uploads"
+    max_upload_mb: int = 5
+    media_url_prefix: str = "/media"
+    image_max_width: int = 1200
+
     # Security headers (Phase 9). HSTS is only sent when the app is served over HTTPS
     # (production, Phase 10); sending it from http://localhost would be ignored anyway.
     hsts_enabled: bool = False
@@ -120,6 +128,11 @@ class Settings(BaseSettings):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters in production")
         if self.customer_data_retention_days < 1:
             raise ValueError("CUSTOMER_DATA_RETENTION_DAYS must be at least 1")
+        if self.max_upload_mb < 1 or self.image_max_width < 1:
+            raise ValueError("MAX_UPLOAD_MB and IMAGE_MAX_WIDTH must be at least 1")
+        prefix = self.media_url_prefix
+        if not prefix.startswith("/") or prefix.endswith("/") or prefix.startswith("/api"):
+            raise ValueError("MEDIA_URL_PREFIX must look like /media (no trailing /, not /api)")
         return self
 
 

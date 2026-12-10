@@ -1,14 +1,24 @@
 """The seed script loads the sample data described in BUILD_PLAN.md Phase 1."""
 
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from argon2 import PasswordHasher
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.data.seed import MENU_NAME, TABLE_COUNT, qr_reference_for, seed
+from app.data.seed import (
+    MENU_NAME,
+    SEED_ITEMS,
+    TABLE_COUNT,
+    image_url_for,
+    legacy_image_url_for,
+    qr_reference_for,
+    seed,
+)
 from app.models import CafeTable, Manager, Menu, MenuCategory, MenuItem
+from app.services.menu import PLACEHOLDER_IMAGE_URL
 
 PASSWORD = "test-only-seed-password"
 
@@ -66,3 +76,27 @@ def test_seed_can_run_twice_without_duplicates(db: Session) -> None:
 def test_seed_refuses_empty_manager_password(db: Session) -> None:
     with pytest.raises(ValueError):
         seed(db, manager_username="seed-manager", manager_password="")
+
+
+FRONTEND_PUBLIC = Path(__file__).resolve().parents[3] / "frontend" / "public"
+
+
+def test_fr5_every_seed_item_image_and_the_placeholder_exist() -> None:
+    """FR5: each seeded item links to an illustration the frontend actually serves."""
+    for url in [image_url_for(item.name) for item in SEED_ITEMS] + [PLACEHOLDER_IMAGE_URL]:
+        assert (FRONTEND_PUBLIC / url.lstrip("/")).is_file(), url
+
+
+def test_fr5_reseed_upgrades_old_image_paths_but_keeps_manager_images(db: Session) -> None:
+    run_seed(db)
+    menu = db.scalar(select(Menu).where(Menu.menu_name == MENU_NAME))
+    rows = {i.name: i for i in db.scalars(select(MenuItem).where(MenuItem.menu_id == menu.menu_id))}
+    old, chosen = SEED_ITEMS[0].name, SEED_ITEMS[1].name
+    rows[old].image_url = legacy_image_url_for(old)
+    rows[chosen].image_url = "https://images.example.com/mine.jpg"
+    db.flush()
+
+    result = seed(db, manager_username="seed-manager", manager_password=PASSWORD)
+    assert result.images_updated == 1
+    assert rows[old].image_url == image_url_for(old)
+    assert rows[chosen].image_url == "https://images.example.com/mine.jpg"

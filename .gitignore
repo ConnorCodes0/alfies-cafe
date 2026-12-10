@@ -27,3 +27,6 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Uploaded menu images (FR18): local storage, never committed
+backend/uploads/

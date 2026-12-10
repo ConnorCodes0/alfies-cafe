@@ -169,6 +169,23 @@ classDiagram
       <<interface>>
       +send(message) void
     }
+    class MenuImageService {
+      -maxBytes int
+      -maxWidth int
+      +replaceImage(itemID, upload) MenuItem
+    }
+    class ImageStorage {
+      <<interface>>
+      +save(data, extension) String
+      +delete(url) bool
+      +owns(url) bool
+    }
+    class LocalImageStorage {
+      -root Path
+      +save(data, extension) String
+      +delete(url) bool
+      +owns(url) bool
+    }
     Menu "1" o-- "0..*" MenuItem : contains
     Manager "1" --> "0..*" AdminSession : logged in via
     CustomerSession "*" --> "1" CafeTable : identifies
@@ -196,3 +213,6 @@ classDiagram
     StubPOSClient ..|> POSClient : implements (until POS API known)
     POSDeliveryService ..> ReceiptService : after POS confirmation
     ReceiptService ..> EmailService : SMTP / console
+    MenuImageService ..> MenuItem : sets imageUrl (re-encoded upload)
+    MenuImageService ..> ImageStorage : stores / deletes replaced upload
+    LocalImageStorage ..|> ImageStorage : implements (local disk, /media)

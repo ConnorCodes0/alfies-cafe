@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-labelledby="t">
+  <title id="t">Tomato and basil soup in a bowl with a swirl of cream, basil leaves and crusty bread</title>
+  <rect width="400" height="300" fill="#e3efd9"/>
+  <!-- bread -->
+  <path d="M276 216 q-6 -40 34 -52 q40 -8 52 26 q8 34 -30 46 q-46 10 -56 -20 z" fill="#a9642b"/>
+  <path d="M288 212 q-2 -30 28 -38 q30 -4 38 20 q4 24 -24 32 q-36 6 -42 -14 z" fill="#efcf96"/>
+  <g fill="#dcb373"><circle cx="306" cy="196" r="3"/><circle cx="330" cy="204" r="3"/><circle cx="318" cy="186" r="2.5"/></g>
+  <!-- bowl -->
+  <circle cx="186" cy="154" r="122" fill="#c9d6bd"/>
+  <circle cx="182" cy="148" r="122" fill="#fbfaf6"/>
+  <circle cx="182" cy="148" r="104" fill="#e9e4da"/>
+  <circle cx="182" cy="148" r="96" fill="#d8452a"/>
+  <circle cx="160" cy="124" r="40" fill="#e45d36" opacity="0.6"/>
+  <!-- cream swirl -->
+  <path d="M182 148 m-6 0 a6 6 0 1 1 12 0 a14 14 0 1 1 -28 0 a22 22 0 1 1 44 0 a30 30 0 1 1 -60 0" fill="none" stroke="#fdf3e6" stroke-width="6" stroke-linecap="round"/>
+  <!-- basil -->
+  <path d="M220 96 q30 -10 40 16 q-28 8 -40 -16 z" fill="#3f8f3a"/>
+  <path d="M220 96 q18 4 40 16" fill="none" stroke="#2c6a29" stroke-width="2"/>
+  <path d="M236 120 q26 6 22 34 q-26 -8 -22 -34 z" fill="#4ea347"/>
+  <path d="M236 120 q14 12 22 34" fill="none" stroke="#2c6a29" stroke-width="2"/>
+  <!-- pepper -->
+  <g fill="#5a2a1a"><circle cx="128" cy="170" r="2"/><circle cx="140" cy="192" r="2"/><circle cx="210" cy="196" r="2"/><circle cx="118" cy="140" r="2"/></g>
+</svg>
