@@ -1,0 +1,44 @@
+flowchart TD
+    Start((Start)) --> Scan["Customer scans table QR code"]
+    Scan --> ValidQR{"Valid table reference?"}
+    ValidQR -->|No| QRFailure["Display invalid QR message"] --> End((End))
+    ValidQR -->|Yes| Identify["Identify table and create customer session"]
+    Identify --> Menu["Load and display digital menu"]
+    Menu --> Browse["Browse menu or search by name / keyword"]
+    Browse --> Found{"Matching items found?"}
+    Found -->|No| NoResults["Display no-results message"] --> Browse
+    Found -->|Yes| Select["Customer selects menu item"]
+    Select --> Details["Display name, image, description, price and 1-5 star rating"]
+    Details --> Available{"Item available?"}
+    Available -->|No| Unavailable["Show unavailable status; prevent basket addition"] --> Browse
+    Available -->|Yes| Add["Select quantity and add item to basket"]
+    Add --> Update["Update basket entry and recalculate total"]
+    Update --> Basket["Display item, unit price, quantity, subtotal and basket total"]
+    Basket --> Next{"Customer action?"}
+    Next -->|Continue shopping| Browse
+    Next -->|Remove item| Remove["Remove selected basket item"] --> Recalculate["Recalculate basket total"] --> Basket
+    Next -->|Change quantity| Quantity["Update selected item quantity"] --> Recalculate
+    Next -->|Checkout| Empty{"Basket empty?"}
+    Empty -->|Yes| Block["Prevent checkout and display message"] --> Basket
+    Empty -->|No| Review["Display checkout summary and final total"]
+    Review --> Notes["Enter optional special, dietary or allergen notes"]
+    Notes --> Submit["Submit order for payment"]
+    Submit --> Revalidate{"Basket and item availability valid?"}
+    Revalidate -->|No| Correction["Explain issue and return to basket"] --> Basket
+    Revalidate -->|Yes| Card["Customer chooses credit/debit card payment"]
+    Card --> Provider["Secure payment provider processes transaction"]
+    Provider --> Status{"Payment result?"}
+    Status -->|Declined| Declined["Display payment failure"] --> Retry{"Customer retries?"}
+    Retry -->|Yes| Card
+    Retry -->|No| End
+    Status -->|Unknown / timeout| Verify["Verify transaction status with provider"]
+    Verify --> Verified{"Verified result?"}
+    Verified -->|Approved| Paid["Record successful payment and paid order"]
+    Verified -->|Declined| Declined
+    Verified -->|Still unknown| Reconcile["Retain unresolved status for reconciliation"] --> End
+    Status -->|Approved| Paid
+    Paid --> SendPOS["Send paid order to existing cafe POS"]
+    SendPOS --> POSAccepted{"POS receipt confirmed?"}
+    POSAccepted -->|Yes| Confirmation["Display order number and total; send receipt email"] --> End
+    POSAccepted -->|No / timeout| POSPending["Preserve paid order and flag POS delivery issue"]
+    POSPending --> PendingNotice["Inform customer payment succeeded; POS processing pending"] --> End

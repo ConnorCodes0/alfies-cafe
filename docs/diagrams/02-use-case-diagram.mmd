@@ -1,0 +1,56 @@
+flowchart LR
+    Customer([Customer])
+    Manager([Cafe Manager])
+    Payment([Secure Payment Provider])
+    POS([Existing Cafe POS])
+    subgraph System["Alfie's Cafe Web Ordering System"]
+      UC1(["Access via table QR code"])
+      UC2(["Identify table"])
+      UC3(["View digital menu"])
+      UC4(["View item details"])
+      UC5(["Search menu"])
+      UC6(["Add item to basket"])
+      UC7(["Remove item from basket"])
+      UC8(["Update item quantity"])
+      UC9(["View basket and totals"])
+      UC10(["Validate non-empty basket"])
+      UC11(["Review checkout"])
+      UC12(["Enter special / dietary notes"])
+      UC13(["Pay by credit or debit card"])
+      UC14(["Process secure payment"])
+      UC15(["Submit paid order to POS"])
+      UC16(["Access admin interface"])
+      UC17(["Authenticate and authorise manager"])
+      UC18(["Add menu item"])
+      UC19(["Permanently remove menu item"])
+      UC20(["Disable menu item"])
+      UC21(["Confirm permanent deletion"])
+    end
+    Customer --- UC1
+    Customer --- UC3
+    Customer --- UC4
+    Customer --- UC5
+    Customer --- UC6
+    Customer --- UC7
+    Customer --- UC8
+    Customer --- UC9
+    Customer --- UC11
+    Customer --- UC12
+    Customer --- UC13
+    UC1 -.->|includes| UC2
+    UC6 -.->|recalculates| UC9
+    UC7 -.->|recalculates| UC9
+    UC8 -.->|recalculates| UC9
+    UC11 -.->|requires| UC10
+    UC13 -.->|includes| UC14
+    Payment --- UC14
+    UC15 --- POS
+    Manager --- UC16
+    Manager --- UC18
+    Manager --- UC19
+    Manager --- UC20
+    UC16 -.->|includes| UC17
+    UC18 -.->|requires authorisation| UC17
+    UC19 -.->|requires authorisation| UC17
+    UC20 -.->|requires authorisation| UC17
+    UC19 -.->|includes| UC21

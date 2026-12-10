@@ -7,6 +7,7 @@ Interactive API docs are then available at http://localhost:8000/docs
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api import health
 from app.core.config import get_settings
 
 
@@ -25,12 +26,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    @app.get("/health", tags=["system"])
-    def health() -> dict[str, str]:
-        """Simple check that the API is running."""
-        return {"status": "ok", "environment": settings.environment}
-
-    # Routers from app/api/ are registered here in later steps.
+    app.include_router(health.router)
     return app
 
 

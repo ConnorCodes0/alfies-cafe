@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     # Data layer: SQLite for quick local work/tests, PostgreSQL for the real database.
     database_url: str = "sqlite:///./alfies_dev.db"
 
+    # Used by pytest only (the db-test service in docker-compose.yml).
+    test_database_url: str = (
+        "postgresql+psycopg://alfies:alfies_test_password@localhost:5433/alfies_cafe_test"
+    )
+
     # Security
     secret_key: str = "change-me-in-env-file"
     session_expiry_minutes: int = 180

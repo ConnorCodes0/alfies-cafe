@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor Customer
+    participant UI as Web Interface
+    participant Session as CustomerSession
+    participant Table
+    participant Menu
+    participant Basket
+    participant Item as MenuItem
+    Customer->>UI: Scan table QR code
+    UI->>Session: startSession(tableReference)
+    Session->>Table: validateReference(tableReference)
+    Table-->>Session: Table identified / invalid
+    alt Valid table reference
+      Session-->>UI: Table identified
+      UI->>Menu: getItems()
+      Menu-->>UI: Menu products and availability
+      UI-->>Customer: Display digital menu
+      Customer->>UI: Select item and quantity
+      UI->>Basket: addItem(item, quantity)
+      Basket->>Item: isAvailable()
+      Item-->>Basket: Availability result
+      alt Item available
+        Basket->>Basket: Calculate subtotal and total
+        Basket-->>UI: Updated basket and total
+        UI-->>Customer: Display updated basket
+      else Item unavailable
+        Basket-->>UI: Reject item addition
+        UI-->>Customer: Display unavailable message
+      end
+    else Invalid table reference
+      Session-->>UI: Invalid table reference
+      UI-->>Customer: Display QR code error
+    end
