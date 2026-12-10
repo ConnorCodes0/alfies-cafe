@@ -166,15 +166,17 @@ Covers: FR20 · UC-15 · client Q9, Q12 · `diagrams/08`.
 
 ---
 
-## Phase 6 — UI design (blocking the frontend)
+## Phase 6 — UI design (blocking the frontend) ✅
 
 The spec's "User Interface Design" section is empty. Finish it before Phase 7.
 
-- [ ] Wireframes for: menu (with categories + search), item detail, basket, checkout, confirmation, rating
-- [ ] Wireframes for admin: login, item list, add/edit form, delete confirmation
-- [ ] Mobile-first layout plus tablet/desktop breakpoints (NFR6, NFR10)
-- [ ] Clear "unavailable" styling (client Q5)
-- [ ] Add the designs to `docs/stage-one-design-spec.md` (or a new `docs/ui-design.md`)
+- [x] Wireframes for: menu (with categories + search), item detail, basket, checkout, confirmation, rating
+- [x] Wireframes for admin: login, item list, add/edit form, delete confirmation
+- [x] Mobile-first layout plus tablet/desktop breakpoints (NFR6, NFR10)
+- [x] Clear "unavailable" styling (client Q5)
+- [x] Add the designs to `docs/stage-one-design-spec.md` (or a new `docs/ui-design.md`) — in `docs/ui-design.md`, screen flow in `docs/diagrams/12-screen-flow.mmd`, summary in the spec
+
+**Phase 6 notes (test step, 2026-12-05):** Reviewed `docs/ui-design.md` against REQUIREMENTS. Every customer/admin FR (FR1–FR20) and UC-1–UC-14 maps to at least one screen; UC-15 (view orders in the POS) happens in the café's external POS, so it has no screen in this app by design. All 15 UI states from the readiness check have a design. NFR5, NFR6 and NFR10 pass at design level (to be confirmed in Phase 9). `mmdc` (via `npx @mermaid-js/mermaid-cli`) renders `diagrams/12-screen-flow.mmd` without errors. Backend: 365 passed, 1 skipped; frontend: 1 passed. Endpoint gaps were added as tasks to Phases 7 and 8 below.
 
 ---
 
@@ -190,6 +192,8 @@ Covers: NFR3–NFR6, NFR10, NFR11.
 - [ ] Checkout form + notes, then redirect to Stripe Checkout (`checkout_url` from `POST /api/orders`); confirmation page `/order/:id` reads `GET /api/orders/{id}` (Open question 17)
 - [ ] Session restored after a reload or lost connection
 - [ ] Rate items after ordering (if kept in scope)
+- [ ] Backend (from Phase 6 review): add `POST /api/orders/{id}/ratings {item_id, rating}`, for paid orders only, one rating per order line, owned by the current session (Open question 19). Add `is_rated` to each `OrderOut.items` line so the confirmation page can show "✔ Thanks" and read-only stars (`ui-design.md` §5.7)
+- [ ] (Optional) Add `table_number` to `OrderOut`; until then the confirmation header uses the session's table number (Open question 20)
 - [ ] Component tests for basket and checkout
 
 ---
@@ -201,6 +205,9 @@ Covers: NFR3–NFR6, NFR10, NFR11.
 - [ ] Add/edit item form with validation
 - [ ] Delete with a confirmation dialog
 - [ ] Logout / session expiry
+- [ ] Backend (from Phase 6 review): add `categories: [{code, label}]` to `GET /api/admin/menu-items` for the add/edit form's category select; fall back to the 6 fixed codes until then (Open question 20)
+- [ ] Backend (from Phase 6 review): add `table_number` to `UnresolvedPaymentOut` in `GET /api/admin/reconciliation`, or drop the table from that row in the "Orders needing attention" wireframe (`ui-design.md` §7.5)
+- [ ] (Optional) "Orders needing attention" page `/admin/orders` using the Phase 5 endpoints (`ui-design.md` §7.5)
 
 ---
 
@@ -252,6 +259,9 @@ Found while reading the design. Resolve these with the client or the team and re
 | 15 | Phase 2 customer API contract and session handling (the implement prompt asked for an "approved contract") | Phase 2 readiness report (`build-logs/phase-02/01-readiness.md`) | Used the readiness report's contract as-is: every route under `/api`; `POST /api/sessions` (not `GET /t/{ref}`, so link previewers can't create sessions); the session ID lives only in an HttpOnly, SameSite=Lax cookie `alfies_session` (Path `/api`, Secure outside development), never in the body; sessions expire a fixed `SESSION_EXPIRY_MINUTES` (180) after `started_at` (no migration); rescanning the same table reuses the session (200), a different table starts a new one. Money is sent as two-decimal JSON strings. Errors are `{"detail": {"code", "message"}}` (404 `invalid_qr`/`item_not_found`/`item_not_in_basket`, 409 `item_unavailable`, 401 `session_required`/`session_expired`, 422 `invalid_category`/`quantity_out_of_range`/`validation_error`). Basket routes use the menu `item_id`; quantity 1–99, adding an existing item adds to its line (capped at 99), PATCH 0 is rejected (use DELETE). Every basket read or change refreshes `unit_price` from the menu, drops soft-deleted lines and saves the recalculated total; unavailable lines stay, marked `is_available: false`. The menu is public; basket routes need the session. FR9 is implemented (by average rating). `CafeTable.validateReference` / `CustomerSession.startSession` from `diagrams/06` live in `TableService` / `CustomerSessionService` (they need the database), so the diagram is unchanged. Added by the implement step: an unavailable line's quantity can be reduced or removed but not increased (409). (auto-decided by orchestrator, review) |
 | 17 | Phase 4 Stripe approach and order/payment states (the implement prompt had a `<Stripe approach>` placeholder and an "approved state diagram") | Phase 4 readiness report (`build-logs/phase-04/01-readiness.md`) | Used the readiness report as-is. **Stripe Checkout Session** (hosted page), not Payment Element: GBP, one line for the server-calculated `order.total` in exact pence, `expires_at` 31 min, success URL `{PUBLIC_APP_URL}/order/{id}?session_id={CHECKOUT_SESSION_ID}`, cancel URL back to the basket; no customer details sent to Stripe (NFR12). One `payment` row per attempt with its own `uuid4` idempotency key sent to Stripe. At most one payable attempt per customer session: before a new order or retry, any `pending` attempt is expired at Stripe; if Stripe says it was already paid → 409 `order_already_paid`, still settling → 409 `payment_in_progress`, unreachable → `unresolved`. Any `unresolved` order blocks new checkouts and retries (409 `payment_unresolved`; never charge again automatically). Webhook: signature checked on the raw body; handles `checkout.session.completed`, `async_payment_succeeded`, `async_payment_failed`, `expired`; payment row locked; status only moves forward (no event table); amount/currency mismatch → `unresolved`. `GET /api/orders/{id}` checks with Stripe when the result isn't known yet; `PaymentService.reconcile_unresolved` re-checks `unresolved` payments. Basket cleared only once paid. Retry after a decline re-checks the order's items are still available. States in `diagrams/11`. (auto-decided by orchestrator, review) |
 | 18 | Phase 5 POS delivery, retry and receipt design (the implement prompt had a `<real adapter if the POS API is known>` placeholder) | Phase 5 readiness report (`build-logs/phase-05/01-readiness.md`) | Used the readiness report. No real adapter (API unknown). POS submission moved **after** the payment commit. `pos_status`: `sent` (committed before the call, attempt counted), `confirmed`, `pending` (outage/timeout, retried), `failed` (rejected, or `POS_MAX_ATTEMPTS`=10 reached; staff act). The automatic job retries `pending` and `failed` orders while attempts remain (backoff `POS_BACKOFF_BASE_SECONDS`=30 × 2^(n-1), capped at `POS_BACKOFF_MAX_SECONDS`=1800) and `sent` orders older than `POS_STALE_SENT_SECONDS`=120; rows locked `FOR UPDATE SKIP LOCKED`. APScheduler `BackgroundScheduler` in the FastAPI lifespan (`SCHEDULER_ENABLED`, `POS_RETRY_SECONDS`=60), not Celery/RQ. Admin routes `GET /api/admin/orders/undelivered`, `POST /api/admin/orders/{id}/pos-retry` (ignores backoff/limit; 409 `order_not_paid`), `GET /api/admin/reconciliation`, with new actions `orders.view` / `orders.retry` (both roles). Admin responses omit customer name/email/phone; the POS payload includes the customer name but never email/phone (NFR12). Customer `GET /api/orders/{id}` adds `status_message`. Mailpit is opt-in (compose profile) so `docker compose up` is unchanged. (auto-decided by orchestrator, review) |
+| 19 | How do customers rate items? No rating endpoint exists and `OrderOut.items` has no line id or rated flag | Phase 6 readiness report (`build-logs/phase-06/01-readiness.md`) §2 | Read-only stars (half stars) plus the number ("4.5", or "No ratings yet") on cards and item detail. Tap-to-rate "Rate your items" section on the confirmation page, paid orders only, one rating per line, then read-only. Phase 7 adds `POST /api/orders/{id}/ratings` `{item_id, rating}` and `is_rated` on each order line; the section stays hidden until then. See `docs/ui-design.md` §5.7. (auto-decided by orchestrator, review) |
+| 20 | Phase 6 UI decisions: disabled items (Q5 vs Q11), categories, admin category list, table number on confirmation | Phase 6 readiness report §2, §4 | Disabled items stay **visible** with a text "Unavailable" badge + icon, greyed image and no Add button (Q5, `diagrams/04`); Q11's "hidden" is read as "can't be ordered". Soft-deleted items stay hidden. Customer menu: "All" + the 6 categories as scrolling chips, empty categories hidden. Admin form: Phase 8 adds `categories: [{code,label}]` to `GET /api/admin/menu-items`, falling back to the fixed 6 codes. `table_number` on `OrderOut` is optional; the confirmation falls back to the session's table number. (auto-decided by orchestrator, review) |
+| 21 | Branding, breakpoints and CSS approach (no brand assets supplied) | Phase 6 readiness report §4 | Placeholder palette in CSS variables (`frontend/src/styles/tokens.css`): coffee brown `#6B4226`, cream `#FFF8F0`, success `#2E7D32`, system font stack, WCAG AA contrast; swap when the café supplies branding. Breakpoints: < 600 px one column + sticky basket bar, 600–1024 px two columns, > 1024 px 3–4 columns + basket side panel. Plain CSS modules + variables, no UI component library (NFR3). Design doc: `docs/ui-design.md`, flow `docs/diagrams/12-screen-flow.mmd`. (auto-decided by orchestrator, review) |
 
 ---
 
