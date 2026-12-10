@@ -32,5 +32,15 @@ services:
       interval: 2s
       retries: 15
 
+  # Catches receipt emails in development (Phase 5, Open question 6). Opt-in:
+  #   docker compose --profile mail up -d mailpit
+  # then set EMAIL_PROVIDER=smtp (SMTP localhost:1025) and read mail at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["mail"]
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   pgdata:

@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.data.database import get_db
+from app.integrations.email import EmailService
+from app.integrations.factory import build_email_service, build_pos_client
 from app.integrations.payment import PaymentGateway, StripePaymentGateway
-from app.integrations.pos import DeferredPOSService, POSService
+from app.integrations.pos import DeferredPOSService, POSClient, POSService
 from app.models import AdminAction, CustomerSession, Manager
 from app.services.auth import (
     DEFAULT_POLICY,
@@ -19,7 +21,9 @@ from app.services.auth import (
     get_login_rate_limiter,
 )
 from app.services.errors import JsonRequired, OriginNotAllowed, SessionRequired
+from app.services.notifications import ReceiptService
 from app.services.orders import OrderService, PaymentService
+from app.services.pos_delivery import POSDeliveryService
 from app.services.qr_table import CustomerSessionService
 
 SESSION_COOKIE = "alfies_session"
@@ -51,13 +55,36 @@ def get_payment_gateway() -> PaymentGateway:
     return StripePaymentGateway(settings.stripe_secret_key, settings.stripe_webhook_secret)
 
 
-def get_pos_service() -> POSService:
-    """Phase 4 leaves the POS hook empty; Phase 5 returns the real adapter."""
-    return DeferredPOSService()
+def get_pos_client() -> POSClient:
+    """The POS adapter chosen by ``POS_PROVIDER`` (only the stub exists until the café's
+    POS API is known, Open question 5). One instance per process."""
+    return build_pos_client(get_settings())
+
+
+def get_email_service() -> EmailService:
+    return build_email_service(get_settings())
+
+
+PosClientDep = Annotated[POSClient, Depends(get_pos_client)]
+EmailDep = Annotated[EmailService, Depends(get_email_service)]
+
+
+def get_pos_service(db: DbSession, client: PosClientDep, email: EmailDep) -> POSService:
+    if get_settings().pos_provider == "none":
+        return DeferredPOSService()
+    return POSDeliveryService(db, client, ReceiptService(db, email))
+
+
+def get_pos_delivery_service(
+    db: DbSession, client: PosClientDep, email: EmailDep
+) -> POSDeliveryService:
+    """The concrete delivery service, for the admin retry/reconciliation routes."""
+    return POSDeliveryService(db, client, ReceiptService(db, email))
 
 
 Gateway = Annotated[PaymentGateway, Depends(get_payment_gateway)]
 POS = Annotated[POSService, Depends(get_pos_service)]
+POSDeliveryDep = Annotated[POSDeliveryService, Depends(get_pos_delivery_service)]
 
 
 def get_order_service(db: DbSession, gateway: Gateway, pos: POS) -> OrderService:
@@ -146,7 +173,10 @@ __all__ = [
     "get_current_manager",
     "get_current_session",
     "get_db",
+    "get_email_service",
     "get_payment_gateway",
+    "get_pos_client",
+    "get_pos_delivery_service",
     "get_pos_service",
     "get_permission_policy",
     "require_json_write",

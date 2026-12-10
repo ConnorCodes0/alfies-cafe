@@ -68,3 +68,6 @@ class AdminAction(StrEnum):
     MENU_UPDATE = "menu.update"
     MENU_DISABLE = "menu.disable"
     MENU_DELETE = "menu.delete"
+    # Phase 5: POS delivery / reconciliation report and manual POS retry (UC-15, NFR9).
+    ORDERS_VIEW = "orders.view"
+    ORDERS_RETRY = "orders.retry"

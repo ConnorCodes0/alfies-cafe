@@ -23,17 +23,22 @@ sequenceDiagram
       Payment->>Provider: Submit secure card payment
       Provider-->>Payment: Transaction result
       alt Payment approved
-        Payment->>Order: Record paid status
-        Payment->>POSService: submitPaidOrder(order)
-        POSService->>POS: Submit paid order
+        Payment->>Order: Record paid status and commit
+        Payment->>POSService: submitPaidOrder(order) (after the commit)
+        POSService->>Order: pos_status = sent, attempts + 1 (commit)
+        POSService->>POS: Submit paid order (idempotency key = order ID)
         alt POS acknowledges receipt
           POS-->>POSService: Order received
+          POSService->>Order: pos_status = confirmed, pos_reference
+          POSService->>Customer: Send receipt email (once, receipt_sent_at)
           POSService-->>UI: POS receipt confirmed
-          UI-->>Customer: Show order number and total, send receipt email
+          UI-->>Customer: Show order number and total
         else POS unavailable or timeout
           POS-->>POSService: Error / no acknowledgement
+          POSService->>Order: pos_status = pending (failed if rejected or out of attempts)
           POSService-->>UI: POS delivery pending
-          UI-->>Customer: Payment confirmed, POS processing pending
+          UI-->>Customer: Payment succeeded, POS processing pending
+          Note over POSService,POS: Retry job resends with backoff and the same idempotency key, then sends the receipt
         end
       else Payment declined
         Payment-->>UI: Payment failed

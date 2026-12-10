@@ -2,9 +2,10 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from app.data.repositories.base import Repository
 from app.models import (
@@ -76,18 +77,89 @@ class OrderRepository(Repository):
             )
         )
 
-    def list_awaiting_pos(self) -> list[Order]:
-        """Paid orders the POS hasn't confirmed yet - for the retry job (FR20, NFR9)."""
+    def list_awaiting_pos(
+        self,
+        *,
+        stale_sent_before: datetime | None = None,
+        max_attempts: int | None = None,
+        limit: int | None = None,
+    ) -> list[Order]:
+        """Paid orders the POS hasn't confirmed yet - for the retry job (FR20, NFR9).
+
+        ``stale_sent_before`` also includes orders stuck at ``sent`` since before that
+        time (a crash mid-request); ``max_attempts`` leaves out orders that used them up.
+        """
+        waiting = Order.pos_status.in_([POSStatus.PENDING.value, POSStatus.FAILED.value])
+        if stale_sent_before is not None:
+            waiting = or_(
+                waiting,
+                and_(
+                    Order.pos_status == POSStatus.SENT.value,
+                    or_(
+                        Order.pos_last_attempt_at.is_(None),
+                        Order.pos_last_attempt_at < stale_sent_before,
+                    ),
+                ),
+            )
+        query = (
+            select(Order)
+            .where(Order.payment_status == OrderPaymentStatus.PAID.value, waiting)
+            .order_by(Order.order_id)
+        )
+        if max_attempts is not None:
+            query = query.where(Order.pos_attempts < max_attempts)
+        if limit is not None:
+            query = query.limit(limit)
+        return list(self.db.scalars(query))
+
+    def lock_for_delivery(self, order_id: int) -> Order | None:
+        """Lock one order row for a POS attempt. ``SKIP LOCKED``: if another worker
+        already holds it, returns None instead of waiting (no double sending)."""
+        return self.db.scalar(
+            select(Order)
+            .where(Order.order_id == order_id)
+            .with_for_update(skip_locked=True)
+            .execution_options(populate_existing=True)
+        )
+
+    def lock(self, order_id: int) -> Order:
+        """Re-read one order with a row lock, waiting for any other holder."""
+        order = self.db.scalar(
+            select(Order)
+            .where(Order.order_id == order_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        assert order is not None
+        return order
+
+    def list_undelivered(self) -> list[Order]:
+        """Paid orders not confirmed by the POS, whatever their attempts (staff report)."""
         return list(
             self.db.scalars(
                 select(Order)
                 .where(
                     Order.payment_status == OrderPaymentStatus.PAID.value,
-                    Order.pos_status.in_([POSStatus.PENDING.value, POSStatus.FAILED.value]),
+                    Order.pos_status != POSStatus.CONFIRMED.value,
                 )
                 .order_by(Order.order_id)
             )
         )
+
+    def list_receipts_due(self, limit: int | None = None) -> list[Order]:
+        """POS-confirmed paid orders whose receipt email hasn't been sent yet."""
+        query = (
+            select(Order)
+            .where(
+                Order.payment_status == OrderPaymentStatus.PAID.value,
+                Order.pos_status == POSStatus.CONFIRMED.value,
+                Order.receipt_sent_at.is_(None),
+            )
+            .order_by(Order.order_id)
+        )
+        if limit is not None:
+            query = query.limit(limit)
+        return list(self.db.scalars(query))
 
 
 class PaymentRepository(Repository):

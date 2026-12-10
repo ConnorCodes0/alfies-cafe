@@ -305,7 +305,7 @@ def test_nfr7_admin_routes_reject_unauthenticated(
     admin_api: TestClient, latte: MenuItem, db: Session, method: str, path: str
 ) -> None:
     body = new_item_body() if path.endswith("menu-items") else {}
-    response = admin_api.request(method, path.format(item_id=latte.item_id), json=body)
+    response = admin_api.request(method, path.format(item_id=latte.item_id, order_id=1), json=body)
     assert response.status_code == 401
     assert code(response) == "auth_required"
     db.refresh(latte)
@@ -317,7 +317,7 @@ def test_nfr7_admin_routes_reject_forged_cookie(
     admin_api: TestClient, latte: MenuItem, method: str, path: str
 ) -> None:
     admin_api.cookies.set(ADMIN_COOKIE, "not-a-real-session", path="/api/admin")
-    response = admin_api.request(method, path.format(item_id=latte.item_id), json={})
+    response = admin_api.request(method, path.format(item_id=latte.item_id, order_id=1), json={})
     assert response.status_code == 401
 
 
@@ -332,6 +332,10 @@ ACTION_ROUTES = [
     (AdminAction.MENU_DISABLE, "POST", "/api/admin/menu-items/{item_id}/enable"),
     (AdminAction.MENU_DELETE, "POST", "/api/admin/menu-items/{item_id}/delete-request"),
     (AdminAction.MENU_DELETE, "DELETE", "/api/admin/menu-items/{item_id}"),
+    # Phase 5: POS delivery and reconciliation (FR20, NFR9).
+    (AdminAction.ORDERS_VIEW, "GET", "/api/admin/orders/undelivered"),
+    (AdminAction.ORDERS_VIEW, "GET", "/api/admin/reconciliation"),
+    (AdminAction.ORDERS_RETRY, "POST", "/api/admin/orders/{order_id}/pos-retry"),
 ]
 
 
@@ -371,7 +375,7 @@ def test_nfr7_logged_in_without_permission_gets_403(
     policy = {key: roles for key, roles in DEFAULT_POLICY.items() if key != action.value}
     app.dependency_overrides[get_permission_policy] = lambda: policy
     body = new_item_body() if path.endswith("menu-items") else {"price": "9.99"}
-    response = logged_in.request(method, path.format(item_id=latte.item_id), json=body)
+    response = logged_in.request(method, path.format(item_id=latte.item_id, order_id=1), json=body)
     assert response.status_code == 403
     assert code(response) == "forbidden"
     db.refresh(latte)
