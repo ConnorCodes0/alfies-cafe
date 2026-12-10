@@ -8,7 +8,9 @@ Each phase has three prompts, run in order and in a **fresh session per prompt**
 2. **Implement** builds only that phase's unticked tasks.
 3. **Test & verify** runs and adds tests, checks the work against the requirements, and updates the plan.
 
-Rules that apply to every prompt are in `CLAUDE.md`, so they aren't repeated below. Replace `<...>` placeholders before running. Save each prompt and a short summary of its result. The stage two report has an "AI-Assistance Throughout Implementation" section that needs them.
+Rules that apply to every prompt are in `CLAUDE.md`, so they aren't repeated below.
+
+**To keep token use down:** run each prompt in a fresh session (`/clear` between them). Use `docs/REQUIREMENTS.md`, never the full design spec. Use a cheaper model for readiness and test steps (e.g. `/model sonnet`) and your strongest model only for implement and fix steps. Replace `<...>` placeholders before running. Save each prompt and a short summary of its result. The stage two report has an "AI-Assistance Throughout Implementation" section that needs them.
 
 ---
 
@@ -24,7 +26,7 @@ Rules that apply to every prompt are in `CLAUDE.md`, so they aren't repeated bel
 
 ### 0.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 0) and docs/diagrams/05-software-architecture.mmd, then inspect the repository.
+Read docs/BUILD_PLAN.md (Phase 0) and docs/diagrams/05-software-architecture.mmd, then inspect the repository.
 
 Do not write or change any code. Report:
 1. Which Phase 0 tasks are already done in the repo (with evidence: file paths, config, versions) and which are not.
@@ -32,6 +34,7 @@ Do not write or change any code. Report:
 3. Whether the commands listed in CLAUDE.md actually exist and would work (check package.json scripts, requirements files, docker-compose.yml).
 4. The Python web framework decision (Open question 8): if undecided, compare FastAPI, Flask and Django for THIS project in a short table (decimal handling, async, testing, admin auth, Stripe webhooks, learning curve) and recommend one.
 5. A list of BLOCKERS (must fix before implementing) vs WARNINGS (can proceed).
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 0.2 Implement
@@ -44,6 +47,7 @@ Implement the unticked Phase 0 tasks in docs/BUILD_PLAN.md using <FRAMEWORK> for
 - Make sure the frontend has strict TypeScript, ESLint and Vitest set up.
 - Update the Commands section of CLAUDE.md so every command is real.
 Do not implement any business features yet. Tick completed tasks in BUILD_PLAN.md.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 0.3 Test & verify
@@ -54,6 +58,7 @@ Verify Phase 0 from a clean state:
 3. Add and run one trivial Vitest test so the frontend test runner is proven.
 4. Run ruff check and npm run lint.
 Report results as a table (command | result | notes). Tick Phase 0 in BUILD_PLAN.md only if everything passes; otherwise list what failed.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -62,13 +67,14 @@ Report results as a table (command | result | notes). Tick Phase 0 in BUILD_PLAN
 
 ### 1.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 1 and Open questions), docs/diagrams/10-entity-relationship-diagram.mmd, docs/diagrams/06-class-diagram.mmd, and the Data Dictionary (Table 9) in docs/stage-one-design-spec.md.
+Read docs/BUILD_PLAN.md (Phase 1 and Open questions), docs/diagrams/10-entity-relationship-diagram.mmd, docs/diagrams/06-class-diagram.mmd, and the Data dictionary section of docs/REQUIREMENTS.md.
 
 Do not write code. Report:
 1. Every inconsistency between the ERD, the data dictionary and the class diagram (missing columns, type mismatches, cardinality differences, naming differences).
 2. Columns the later phases need that the ERD lacks: check diagrams 03 and 08 (POS delivery status), client Q1 (customer name/email/phone), ratings, soft delete.
 3. The status of Open questions 1, 3, 4, 9, 10, 11 and 12, and for each one whether it BLOCKS the schema or can be decided now with a reversible default. Suggest that default.
 4. A proposed final table list with columns, types and constraints, as a Markdown table, for me to approve before implementation.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 1.2 Implement
@@ -83,6 +89,7 @@ Implement Phase 1 of docs/BUILD_PLAN.md using the schema I approved below:
 - Write a seed script with one menu, at least 2 items per category (at least 2 unavailable), 10 tables with QR references, and one manager whose password is hashed from an env var.
 - Update docs/diagrams/10-entity-relationship-diagram.mmd if the schema now differs from it, and record the decisions in BUILD_PLAN.md's Open questions table.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 1.3 Test & verify
@@ -94,6 +101,7 @@ Test Phase 1 against the test database:
 4. Seed script runs twice without errors (idempotent) and loads the expected counts.
 5. mmdc renders diagrams/10 without errors.
 Report a table: test | requirement/constraint | result. Tick Phase 1 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -102,7 +110,7 @@ Report a table: test | requirement/constraint | result. Tick Phase 1 only if all
 
 ### 2.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 2), FR1–FR13 and UC-1 to UC-8 in docs/stage-one-design-spec.md, docs/diagrams/07-sequence-qr-basket.mmd, and the top half of docs/diagrams/03-activity-main-workflow.mmd (up to checkout).
+Read docs/BUILD_PLAN.md (Phase 2), FR1–FR13 and UC-1 to UC-8 in docs/REQUIREMENTS.md, docs/diagrams/07-sequence-qr-basket.mmd, and the top half of docs/diagrams/03-activity-main-workflow.mmd (up to checkout).
 
 Do not write code. Report:
 1. Confirmation that Phase 1 is complete (models/repositories exist for cafe_table, customer_session, menu, menu_item, basket, basket_item). List anything missing.
@@ -110,6 +118,7 @@ Do not write code. Report:
 3. How the customer session will be identified on each request (cookie vs header vs token) and how it survives a lost connection (client Q14, NFR9).
 4. Which service-layer methods from diagram 06 (Menu, MenuItem, Basket, BasketItem, CustomerSession, Table) will exist, and where.
 5. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 2.2 Implement
@@ -124,6 +133,7 @@ Implement Phase 2 of docs/BUILD_PLAN.md using the API contract below:
 - Search matches name or description, case-insensitive. Filter by category. An empty result returns 200 with an empty list and a message (FR8).
 - FR9 (popular items) is optional: skip it unless all Musts are done.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 2.3 Test & verify
@@ -139,6 +149,7 @@ Required cases:
 - Session isolation: session A can't read or modify session B's basket.
 Then walk through diagram 07 and confirm each message/branch is covered by a test; list any that aren't.
 Report: requirement | test(s) | result. Tick Phase 2 only if all Musts pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -147,7 +158,7 @@ Report: requirement | test(s) | result. Tick Phase 2 only if all Musts pass.
 
 ### 3.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 3 and Open questions 12–13), FR18, FR19, NFR7, UC-11 to UC-14, docs/diagrams/04-activity-admin-workflow.mmd and docs/diagrams/09-sequence-auth-admin.mmd.
+Read docs/BUILD_PLAN.md (Phase 3 and Open questions 12–13), FR18, FR19, NFR7, UC-11 to UC-14 (from docs/REQUIREMENTS.md), docs/diagrams/04-activity-admin-workflow.mmd and docs/diagrams/09-sequence-auth-admin.mmd.
 
 Do not write code. Report:
 1. Whether Open question 12 (hard vs soft delete) and 13 (edit item/price) are decided. If not, explain the consequences of each option for order history and FK constraints, and recommend one.
@@ -155,6 +166,7 @@ Do not write code. Report:
 3. Proposed admin API contract mapped to UC IDs, including how the two-step "request confirmation → confirm" delete works (FR19, diagram 09).
 4. How the per-action permission check in diagram 09 maps to the manager.role column.
 5. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 3.2 Implement
@@ -172,6 +184,7 @@ Requirements:
 - Disabled items stay visible to customers but can't be added (link to FR6 behaviour from Phase 2).
 - Update diagrams 04 and 09 if you add the edit-item branch or change the delete behaviour.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 3.3 Test & verify
@@ -186,6 +199,7 @@ Test Phase 3:
 - Edit (if built): price change doesn't alter unit_price on existing orders or baskets already priced.
 Walk through every branch of diagrams 04 and 09 and list any without a test.
 Report requirement | test(s) | result. Tick Phase 3 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -194,7 +208,7 @@ Report requirement | test(s) | result. Tick Phase 3 only if all pass.
 
 ### 4.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 4 and Open questions 2, 3, 9), FR14–FR17, NFR8, NFR9, UC-9, UC-10, docs/diagrams/08-sequence-checkout-payment-pos.mmd and the checkout half of docs/diagrams/03-activity-main-workflow.mmd.
+Read docs/BUILD_PLAN.md (Phase 4 and Open questions 2, 3, 9), FR14–FR17, NFR8, NFR9, UC-9, UC-10 (from docs/REQUIREMENTS.md), docs/diagrams/08-sequence-checkout-payment-pos.mmd and the checkout half of docs/diagrams/03-activity-main-workflow.mmd.
 
 Do not write code. Report:
 1. Whether Phases 1–2 provide everything checkout needs (basket service, customer details columns, payment table, payment status values).
@@ -203,6 +217,7 @@ Do not write code. Report:
 4. Idempotency plan: idempotency keys on provider calls, handling duplicate webhooks, avoiding double charges (diagram 08 "avoid automatic duplicate payment").
 5. What test-mode keys/webhook tooling (Stripe CLI) are needed locally.
 6. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 4.2 Implement
@@ -221,6 +236,7 @@ Follow diagram 08 exactly:
 - Confirmation response: order number + total.
 Do NOT call the POS yet. Leave a POSService.submit_paid_order hook that the next phase fills in.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 4.3 Test & verify
@@ -239,6 +255,7 @@ Test Phase 4 with a FAKE PaymentService for unit tests and Stripe test mode for 
 - Integration: one Stripe test-mode payment with card 4242 4242 4242 4242 end to end.
 Walk every branch of diagram 08 (up to the POS call) and diagram 11 and list any without a test.
 Report requirement | test(s) | result. Tick Phase 4 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -247,7 +264,7 @@ Report requirement | test(s) | result. Tick Phase 4 only if all pass.
 
 ### 5.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 5 and Open questions 5, 6, 7, 10), FR20, UC-15, client Q9 and Q12, and the POS/receipt parts of docs/diagrams/08 and 03.
+Read docs/BUILD_PLAN.md (Phase 5 and Open questions 5, 6, 7, 10), FR20, UC-15, client Q9 and Q12 (from docs/REQUIREMENTS.md), and the POS/receipt parts of docs/diagrams/08 and 03.
 
 Do not write code. Report:
 1. What is known about the café's POS (Open question 5). If unknown, confirm we will build against a POSService interface + stub, and define that interface (method signatures, payload fields including table number and notes, acknowledgement format, error types).
@@ -256,6 +273,7 @@ Do not write code. Report:
 4. Email provider options for the receipt (Open question 6) and what the receipt contains. Confirm the receipt is only sent after POS confirmation (diagram 08).
 5. What staff see when a paid order fails to reach the POS.
 6. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 5.2 Implement
@@ -268,6 +286,7 @@ Implement Phase 5 of docs/BUILD_PLAN.md:
 - Retry job for pending/failed POS deliveries, with backoff and a max attempts value. Make sure retries can't create duplicate POS orders (send an idempotency key / order reference).
 - Simple reconciliation endpoint/report (admin-only) listing unresolved payments and undelivered POS orders.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 5.3 Test & verify
@@ -281,6 +300,7 @@ Test Phase 5 using StubPOS and the fake EmailService:
 - Reconciliation endpoint requires admin auth.
 Walk the POS and receipt branches of diagrams 08 and 03 and list any without a test.
 Report requirement | test(s) | result. Tick Phase 5 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -289,13 +309,14 @@ Report requirement | test(s) | result. Tick Phase 5 only if all pass.
 
 ### 6.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 6), the User Needs, FR3–FR17, NFR5, NFR6, NFR10, client answers Q4, Q5, Q7, Q9 and Q15 in docs/stage-one-design-spec.md, and the API routes implemented in Phases 2–5.
+Read docs/BUILD_PLAN.md (Phase 6), the User Needs, FR3–FR17, NFR5, NFR6, NFR10, client answers Q4, Q5, Q7, Q9 and Q15 in docs/REQUIREMENTS.md, and the API routes implemented in Phases 2–5.
 
 Do not write code. Report:
 1. Every screen the customer and admin flows need (derived from diagrams 03 and 04), and the data each screen shows, mapped to the API endpoint that provides it.
 2. Any data a screen needs that no endpoint returns yet.
 3. Every error/edge state that needs a UI state: invalid QR, no search results, unavailable item, empty basket, revalidation failure, declined payment, unresolved payment, POS pending, access denied, delete confirmation.
 4. Open UI decisions (ratings UI, categories shown, branding/colours) that I need to answer.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 6.2 Implement (design)
@@ -306,6 +327,7 @@ Create the UI design for Phase 6 in docs/ui-design.md:
 - Mobile-first breakpoints (phone/tablet/desktop) and an accessibility checklist (contrast, tap target size, labels, focus order).
 - An "unavailable" item treatment that is obvious without relying on colour alone (client Q5).
 Also fill in the empty "User Interface Design" section of docs/stage-one-design-spec.md with a short summary linking to ui-design.md.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 6.3 Verify
@@ -317,6 +339,7 @@ Review docs/ui-design.md against the requirements:
 4. Check against NFR5, NFR6 and NFR10, and say for each one whether it passes, with reasons.
 5. mmdc renders diagrams/12 without errors.
 Then add any gaps as tasks in BUILD_PLAN.md (Phases 7–8) and tick Phase 6.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -325,7 +348,7 @@ Then add any gaps as tasks in BUILD_PLAN.md (Phases 7–8) and tick Phase 6.
 
 ### 7.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 7), docs/ui-design.md, docs/diagrams/12-screen-flow.mmd, and the backend API (routes + response models). Inspect frontend/.
+Read docs/BUILD_PLAN.md (Phase 7), docs/ui-design.md, docs/diagrams/12-screen-flow.mmd, and the backend API (routes + response models). Inspect frontend/.
 
 Do not write code. Report:
 1. Whether every customer screen in ui-design.md has the endpoints it needs, with exact paths. List gaps.
@@ -333,6 +356,7 @@ Do not write code. Report:
 3. How TypeScript types will stay in sync with the backend (generated from OpenAPI vs hand-written).
 4. How Stripe's frontend element will be loaded so card data goes straight to Stripe (NFR8).
 5. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 7.2 Implement
@@ -346,6 +370,7 @@ Implement Phase 7 of docs/BUILD_PLAN.md following docs/ui-design.md:
 - Mobile-first and accessible (labels, focus, tap targets, unavailable items not marked by colour only).
 - Ratings display (1–5 stars, FR5). Rating submission only if Open question 4 was resolved as in scope.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 7.3 Test & verify
@@ -357,6 +382,7 @@ Test Phase 7:
 - npm run build succeeds with no TypeScript errors. npm run lint is clean.
 - Manual/automated E2E (Playwright if available): scan URL → add 2 items → change quantity → checkout → Stripe test card → confirmation.
 Report: screen/state | test | result. Tick Phase 7 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -365,13 +391,14 @@ Report: screen/state | test | result. Tick Phase 7 only if all pass.
 
 ### 8.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 8), the admin screens in docs/ui-design.md, docs/diagrams/04 and 09, and the Phase 3 and Phase 5 (reconciliation) admin endpoints.
+Read docs/BUILD_PLAN.md (Phase 8), the admin screens in docs/ui-design.md, docs/diagrams/04 and 09, and the Phase 3 and Phase 5 (reconciliation) admin endpoints.
 
 Do not write code. Report:
 1. Whether each admin screen has its endpoints. List gaps.
 2. How auth state, session expiry and 401/403 responses will be handled in the frontend.
 3. How the delete confirmation will work in the UI so it matches the two-step API (FR19).
 4. BLOCKERS vs WARNINGS.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 8.2 Implement
@@ -382,6 +409,7 @@ Implement Phase 8 of docs/BUILD_PLAN.md following docs/ui-design.md:
 - Reconciliation view for unresolved payments and undelivered POS orders.
 - Logout and session-expiry handling.
 Tick completed tasks.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 8.3 Test & verify
@@ -391,6 +419,7 @@ Test Phase 8:
 - E2E: log in → add item → it appears on the customer menu → disable it → customer can't add it → delete it with confirmation.
 - No admin page or data is reachable when logged out (try each admin URL directly).
 Report: UC | test | result. Tick Phase 8 only if all pass.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -399,13 +428,14 @@ Report: UC | test | result. Tick Phase 8 only if all pass.
 
 ### 9.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 9) and NFR1–NFR12 in docs/stage-one-design-spec.md.
+Read docs/BUILD_PLAN.md (Phase 9) and NFR1–NFR12 in docs/REQUIREMENTS.md.
 
 Do not write code. For each NFR, report:
 1. How it will be measured (tool, scenario, pass threshold taken from the NFR wording).
 2. Whether the app is ready to be measured (e.g. a production-like build and seeded data exist).
 3. Anything that can't be measured in this environment and needs a manual check (e.g. Safari on a real iPhone).
 Output a test plan table: NFR | method | tool | threshold | automated/manual.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 9.2 Implement
@@ -417,11 +447,13 @@ Implement the Phase 9 test plan:
 - Security hardening: security headers, input validation review, secrets audit, dependency audit (pip-audit, npm audit), admin rate limiting confirmed.
 - GDPR: privacy notice text, data retention rule for customer details, confirm no personal data appears in logs.
 Fix issues found. Keep the test scripts in the repo under tests/nfr/.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 9.3 Test & verify
 ```
 Run the full Phase 9 suite and produce docs/nfr-results.md with: NFR | method | threshold | measured result | pass/fail | evidence (file/screenshot/log). For NFR2, also verify that after the load test every paid order has the correct total and items, with no lost or duplicated orders. List remaining manual checks for me. Tick Phase 9 only if every Must NFR passes.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```
 
 ---
@@ -430,13 +462,14 @@ Run the full Phase 9 suite and produce docs/nfr-results.md with: NFR | method | 
 
 ### 10.1 Readiness check
 ```
-Read CLAUDE.md, docs/BUILD_PLAN.md (Phase 10), docs/nfr-results.md and docs/stage-two-implementation-report.md.
+Read docs/BUILD_PLAN.md (Phase 10), docs/nfr-results.md and docs/stage-two-implementation-report.md.
 
 Do not write code. Report:
 1. Deployment options suitable for a single café (frontend host, backend host, managed Postgres), with rough monthly cost and HTTPS. Recommend one.
 2. What must change for production: env vars, Stripe live keys + webhook, CORS, allowed hosts, DB backups, logging.
 3. Which stage two report sections are empty, and what evidence from the repo (tests, nfr-results, BUILD_PLAN, diagrams, saved prompts) each one can draw on.
 4. Whether docs/diagrams/*.mmd still match the code. List every mismatch.
+Keep the report short: tables instead of prose, no code listings, no more than ~500 words outside tables. List the files the implement step will need to read or change.
 ```
 
 ### 10.2 Implement
@@ -446,6 +479,7 @@ Do Phase 10:
 - Generate printable QR codes (PNG/PDF) for each cafe_table.qr_reference pointing at the production URL.
 - Fix the diagram mismatches from the readiness check, then re-export every diagram to SVG/PNG for the report.
 - Draft the empty sections of docs/stage-two-implementation-report.md (Software Implementation steps per phase, AI-Assistance, Critical Evaluation, Testing, Requirements Verification, Reflection, Conclusion, References), using the evidence listed in the readiness check. Mark anything that needs my own reflection or opinion as [AUTHOR TO COMPLETE] instead of inventing it.
+Read only the files the readiness report says are relevant; don't re-explore the repo or re-read docs it already summarised. Don't paste code into your final message; list changed files instead.
 ```
 
 ### 10.3 Test & verify
@@ -456,4 +490,5 @@ Final verification:
 3. Requirements verification table in the report: every FR1–FR20 and NFR1–NFR12 → evidence (test name / nfr-results row) → pass/fail/not implemented (with reason).
 4. Every [AUTHOR TO COMPLETE] marker is listed for me.
 Tick Phase 10 and summarise anything outstanding.
+Run tests quietly (`pytest -q --tb=short`, `npm test -- --silent`) and report only failures, not passing output. Keep the final report to the tables asked for plus a short list of problems.
 ```

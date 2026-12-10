@@ -1,15 +1,26 @@
-"""Menu service: browse, search, filter and item details (FR3-FR9, UC-1, UC-3 to UC-5).
+"""Menu services.
 
-Customer-facing reads only. Menu management (add/update/disable/delete) is Phase 3.
+``MenuService``: customer browse, search, filter and item details (FR3-FR9, UC-1,
+UC-3 to UC-5). ``MenuManagementService``: manager add/update/disable/delete (FR18, FR19,
+UC-11 to UC-14).
 """
 
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 
 from sqlalchemy.orm import Session
 
 from app.data.repositories import MenuRepository
 from app.models import MenuCategory, MenuItem
-from app.services.errors import InvalidCategory, ItemNotFound
+from app.services.basket_checkout import BasketService
+from app.services.errors import (
+    InvalidCategory,
+    InvalidMenuItem,
+    InvalidPrice,
+    ItemNotFound,
+)
+
+TWO_PLACES = Decimal("0.01")
 
 # Open question 1: categories are stored as codes; these are the labels customers see.
 CATEGORY_LABELS: dict[MenuCategory, str] = {
@@ -108,6 +119,169 @@ class MenuService:
         if menu is None:
             return []
         return self.menus.list_popular(menu.menu_id, limit=limit)
+
+
+MAX_PRICE = Decimal("99999999.99")  # NUMERIC(10,2)
+NAME_MAX_LENGTH = 100
+IMAGE_URL_MAX_LENGTH = 255
+EDITABLE_FIELDS = frozenset(
+    {"name", "description", "price", "image_url", "category", "is_available"}
+)
+
+
+def validate_price(price: Decimal | int | str) -> Decimal:
+    """Data dictionary #7: price >= 0, at most two decimal places, fits NUMERIC(10,2).
+    Always a ``Decimal`` - never a float."""
+    if isinstance(price, float | bool):
+        raise InvalidPrice()
+    try:
+        value = Decimal(str(price).strip())
+    except (InvalidOperation, ValueError) as exc:
+        raise InvalidPrice() from exc
+    if not value.is_finite() or value < 0 or value > MAX_PRICE:
+        raise InvalidPrice()
+    if value != value.quantize(TWO_PLACES):
+        raise InvalidPrice("Price can have at most two decimal places (pounds and pence).")
+    return value.quantize(TWO_PLACES)
+
+
+def _required_text(value: object, field_name: str, max_length: int | None = None) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidMenuItem(f"The item's {field_name} is required.")
+    text = value.strip()
+    if max_length is not None and len(text) > max_length:
+        raise InvalidMenuItem(f"The item's {field_name} must be {max_length} characters or fewer.")
+    return text
+
+
+def _validate_image_url(value: object) -> str:
+    """Images are referenced by URL (upload is deferred): an absolute http(s) URL or a
+    site path such as ``/images/menu/latte.jpg``."""
+    url = _required_text(value, "image URL", IMAGE_URL_MAX_LENGTH)
+    if not (
+        url.startswith(("https://", "http://"))
+        or (url.startswith("/") and not url.startswith("//"))
+    ):
+        raise InvalidMenuItem("The image URL must start with https://, http:// or /.")
+    if any(char.isspace() for char in url):
+        raise InvalidMenuItem("The image URL can't contain spaces.")
+    return url
+
+
+def _validate_category(value: object) -> MenuCategory:
+    if not isinstance(value, str):
+        raise InvalidCategory()
+    category = parse_category(value)
+    if category is None:
+        raise InvalidMenuItem("The item's category is required.")
+    return category
+
+
+def _validate_field(field_name: str, value: object) -> object:
+    if field_name == "name":
+        return _required_text(value, "name", NAME_MAX_LENGTH)
+    if field_name == "description":
+        return _required_text(value, "description")
+    if field_name == "price":
+        if value is None:
+            raise InvalidPrice()
+        return validate_price(value)  # type: ignore[arg-type]
+    if field_name == "image_url":
+        return _validate_image_url(value)
+    if field_name == "category":
+        return _validate_category(value).value
+    if field_name == "is_available":
+        if not isinstance(value, bool):
+            raise InvalidMenuItem("Availability must be true or false.")
+        return value
+    raise InvalidMenuItem(f"'{field_name}' can't be changed.")
+
+
+class MenuManagementService:
+    """Manager-only menu management (FR18, FR19, UC-11 to UC-14, client Q11, Q13).
+
+    ``Menu.addItem`` / ``updateItem`` / ``disableItem`` / ``removeItem`` in diagrams/06
+    and 09. Authorisation is checked by ``AuthService`` before these are called; this
+    class owns the business rules and the transaction."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        self.menus = MenuRepository(db)
+
+    def list_items(self) -> list[MenuItem]:
+        """Every item that isn't deleted, including disabled ones (UC-11)."""
+        menu = self.menus.get_first_menu()
+        return [] if menu is None else self.menus.list_items(menu.menu_id)
+
+    def get_item(self, item_id: int) -> MenuItem:
+        item = self.menus.get_item(item_id)
+        if item is None:
+            raise ItemNotFound()
+        return item
+
+    def add_item(
+        self,
+        *,
+        name: object,
+        description: object,
+        price: object,
+        image_url: object,
+        category: object,
+        is_available: object = True,
+    ) -> MenuItem:
+        """``Menu.addItem(item)`` (UC-12): validate, then add to the café's menu."""
+        values = {
+            field_name: _validate_field(field_name, value)
+            for field_name, value in {
+                "name": name,
+                "description": description,
+                "price": price,
+                "image_url": image_url,
+                "category": category,
+                "is_available": is_available,
+            }.items()
+        }
+        menu = self.menus.get_first_menu() or self.menus.add_menu("Alfie's Café")
+        item = self.menus.add_item(menu, **values)  # type: ignore[arg-type]
+        self.db.commit()
+        return item
+
+    def update_item(self, item_id: int, changes: dict[str, object]) -> MenuItem:
+        """``Menu.updateItem(itemID, changes)`` (Open question 13): partial update,
+        including price. Past orders keep their own ``unit_price`` snapshot; open baskets
+        pick up the new price on their next recalculation (FR13)."""
+        if not changes:
+            raise InvalidMenuItem("Nothing to update: send at least one field.")
+        unknown = set(changes) - EDITABLE_FIELDS
+        if unknown:
+            raise InvalidMenuItem(f"'{sorted(unknown)[0]}' can't be changed.")
+        validated = {name: _validate_field(name, value) for name, value in changes.items()}
+        item = self.get_item(item_id)
+        self.menus.update_item(item, **validated)
+        self.db.commit()
+        return item
+
+    def set_availability(self, item_id: int, available: bool) -> MenuItem:
+        """``Menu.disableItem(itemID)`` -> ``MenuItem.setAvailability(false)`` (UC-14,
+        client Q11). Disabled items stay visible to customers but can't be added (FR6).
+        Safe to repeat."""
+        item = self.get_item(item_id)
+        item.set_availability(available)
+        self.db.flush()
+        self.db.commit()
+        return item
+
+    def remove_item(self, item_id: int) -> None:
+        """``Menu.removeItem(itemID)`` (UC-13, FR19), after the confirmation step has been
+        checked. A soft delete (Open question 12): hidden from every customer query and
+        removed from open baskets (whose totals are recalculated, FR13) in the same
+        transaction; past orders keep their snapshot of the name and price."""
+        item = self.get_item(item_id)
+        self.menus.soft_delete_item(item)
+        baskets = BasketService(self.db)
+        for basket in baskets.baskets.list_containing_item(item.item_id):
+            baskets.recalculate(basket)
+        self.db.commit()
 
 
 def _group(items: list[MenuItem]) -> list[CategoryGroup]:

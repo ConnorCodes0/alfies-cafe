@@ -5,43 +5,53 @@ sequenceDiagram
     participant Menu
     participant Item as MenuItem
     Manager->>UI: Request admin access
-    UI->>Auth: Authenticate credentials and authorise manager
-    Auth-->>UI: Access result
+    UI->>Auth: login(username, password)
+    Auth-->>UI: Access result (session cookie, or 401 / 429)
     alt Access denied
       UI-->>Manager: Display access denied
     else Access granted
       UI-->>Manager: Display administration dashboard
       Manager->>UI: Select menu-management action
-      UI->>Auth: Verify permission for selected action
+      UI->>Auth: Check session (401 if missing/expired), then is_authorised(action)
       Auth-->>UI: Permission result
       alt Not authorised
-        UI-->>Manager: Deny requested action
+        UI-->>Manager: Deny requested action (403)
       else Authorised
         alt Add menu item
           Manager->>UI: Submit new item details
-          UI->>Menu: addItem(item)
+          UI->>Menu: add_item(item)
           Menu-->>UI: Item added
           UI-->>Manager: Display success
-        else Permanently remove menu item
+        else Edit menu item
+          Manager->>UI: Submit changed details (e.g. price)
+          UI->>Menu: update_item(itemID, changes)
+          Menu->>Item: Apply validated changes
+          Item-->>Menu: Item updated
+          Menu-->>UI: Item updated
+          UI-->>Manager: Display updated menu
+        else Remove menu item
           Manager->>UI: Select item to delete
+          UI->>Auth: Request deletion confirmation
+          Auth-->>UI: Short-lived confirmation token
           UI-->>Manager: Request deletion confirmation
           alt Manager confirms deletion
-            Manager->>UI: Confirm permanent deletion
-            UI->>Menu: removeItem(itemID)
-            Menu->>Item: Remove item
-            Item-->>Menu: Item removed
+            Manager->>UI: Confirm deletion
+            UI->>Auth: Verify confirmation token (428 if missing, 409 if invalid)
+            UI->>Menu: remove_item(itemID)
+            Menu->>Item: Soft delete (is_deleted, deleted_at)
+            Item-->>Menu: Item hidden and removed from open baskets
             Menu-->>UI: Deletion confirmed
             UI-->>Manager: Display deletion success
           else Manager cancels deletion
             Manager->>UI: Cancel deletion
             UI-->>Manager: Return to menu management
           end
-        else Disable menu item
-          Manager->>UI: Select item to disable
-          UI->>Menu: disableItem(itemID)
-          Menu->>Item: setAvailability(false)
+        else Disable or enable menu item
+          Manager->>UI: Select item to disable or enable
+          UI->>Menu: disable_item(itemID) / enable_item(itemID)
+          Menu->>Item: set_availability(false / true)
           Item-->>Menu: Availability updated
-          Menu-->>UI: Item disabled
+          Menu-->>UI: Item disabled / enabled
           UI-->>Manager: Display updated menu
         end
       end

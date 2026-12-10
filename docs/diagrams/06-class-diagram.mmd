@@ -6,6 +6,7 @@ classDiagram
       +getItems() List~MenuItem~
       +searchItems(keyword) List~MenuItem~
       +addItem(item) void
+      +updateItem(itemID, changes) void
       +removeItem(itemID) void
       +disableItem(itemID) void
     }
@@ -105,10 +106,18 @@ classDiagram
       -String username
       -String role
       +authenticate() bool
-      +isAuthorised() bool
+      +isAuthorised(action) bool
       +addMenuItem(item) void
+      +updateMenuItem(itemID, changes) void
       +removeMenuItem(itemID) void
       +disableMenuItem(itemID) void
+    }
+    class AdminSession {
+      -String tokenHash
+      -int managerID
+      -datetime createdAt
+      -datetime lastSeenAt
+      -datetime expiresAt
     }
     class PaymentService {
       +processPayment(order) void
@@ -118,6 +127,7 @@ classDiagram
       +submitPaidOrder(order) void
     }
     Menu "1" o-- "0..*" MenuItem : contains
+    Manager "1" --> "0..*" AdminSession : logged in via
     CustomerSession "*" --> "1" CafeTable : identifies
     CustomerSession "1" *-- "1" Basket : owns
     Basket "1" *-- "0..*" BasketItem : contains

@@ -52,17 +52,19 @@ PHASES: dict[int, tuple[str, str, str]] = {
 # Tools a session may use without asking. Anything else is denied (nobody is there to
 # approve it), the denial is logged and you get a warning, so you can add it here.
 ALLOWED_TOOLS = [
-    "Read", "Edit", "Write", "Glob", "Grep", "WebSearch", "WebFetch",
+    "Read", "Edit", "Write", "Glob", "Grep", "WebFetch",  # WebSearch left out: open-ended research burns tokens
     "Bash(python *)", "Bash(python3 *)", "Bash(py *)",
     "Bash(pip *)", "Bash(pip3 *)", "Bash(pytest *)", "Bash(ruff *)", "Bash(alembic *)",
     "Bash(uvicorn *)", "Bash(npm *)", "Bash(npx *)", "Bash(node *)",
     "Bash(docker *)", "Bash(docker-compose *)", "Bash(mmdc *)", "Bash(curl *)",
     "Bash(stripe *)", "Bash(locust *)", "Bash(k6 *)", "Bash(playwright *)",
-    "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)",
+    "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)", "Bash(git ls-files *)",
     "Bash(ls *)", "Bash(cat *)", "Bash(cd *)", "Bash(mkdir *)", "Bash(source *)",
     # virtualenv executables called by path (macOS/Linux and Windows layouts)
     "Bash(.venv/bin/*)", "Bash(backend/.venv/bin/*)",
     "Bash(.venv/Scripts/*)", "Bash(backend/.venv/Scripts/*)",
+    "Bash(.venv/Scripts/python.exe *)", "Bash(.venv/Scripts/alembic.exe *)",
+    "Bash(.venv/Scripts/ruff.exe *)", "Bash(.venv/Scripts/pytest.exe *)",
 ]
 
 # Always denied: the orchestrator owns git, and nothing may leave the machine.
@@ -75,6 +77,17 @@ DISALLOWED_TOOLS = [
 # Files that must never be committed.
 SECRET_PATTERNS = [r"(^|/)\.env$", r"(^|/)\.env\.(?!example$)[^/]+$", r"\.pem$", r"\.key$",
                    r"(^|/)id_rsa"]
+
+# Model for each kind of step. Strong models cost far more, so use them only where the
+# hard work happens (writing and fixing code). None = your Claude Code default model.
+# Override everything with --model, or edit this table.
+STEP_MODELS: dict[str, str | None] = {
+    "readiness": "sonnet",   # reading + planning
+    "implement": None,       # your default (e.g. Opus): the hard part
+    "test": "sonnet",        # running tests and comparing against requirements
+    "fix": None,             # your default: debugging
+    "summary": "haiku",      # writing up logs: cheapest model is fine
+}
 
 LOG_DIR_NAME = "build-logs"
 PROMPTS_FILE = Path("docs/PHASE_PROMPTS.md")
@@ -96,6 +109,26 @@ Rules:
   names go in .env.example.
 - Do not fake results. If a command fails, a test can't run or a tool is missing, say so.
 - Do not weaken, skip or delete tests to make them pass.
+
+Working efficiently (tokens cost money):
+- Use docs/REQUIREMENTS.md for requirements. Never read docs/stage-one-design-spec.md in full,
+  never open images, and never read *.jsonl files in build-logs/.
+- CLAUDE.md is already loaded; don't read it again. Read only the BUILD_PLAN.md phase you need.
+- Find things with Grep/Glob first, then read only the files or line ranges you need. Don't
+  re-read a file you've already read in this session unless it changed.
+- Keep command output small: quiet flags (pytest -q --tb=short), and pipe long output through
+  `tail -n 40`. Don't dump whole files or logs with cat.
+- Don't search the web unless you're blocked without it; then fetch one specific docs page.
+- Keep your final message short: tables and bullet points, no code listings.
+
+Command style (other forms get blocked by the permission system and waste a turn):
+- One command per call where you can. No `for` loops, no `; echo $?`, no `VAR=value command`
+  prefixes. Put environment variables in backend/.env instead.
+- Use relative paths from the repo root. Don't `cd` to absolute paths, and never combine
+  `cd` with git; run git from the repo root.
+- If a command is denied, don't retry variations of it: use another allowed approach, or
+  note it under ISSUES and move on.
+
 - End your final message with this block, exactly in this format (a script parses it):
 
 STATUS: <PASS|WARN|BLOCKED|FAIL>
@@ -370,8 +403,10 @@ class Orchestrator:
                "--allowedTools", ",".join(ALLOWED_TOOLS),
                "--disallowedTools", ",".join(DISALLOWED_TOOLS),
                *self.extra_flags]
-        if self.args.model:
-            cmd += ["--model", self.args.model]
+        kind = re.sub(r"[\d-].*$", "", label)  # readiness / implement / test / fix / summary
+        model = self.args.model or STEP_MODELS.get(kind)
+        if model:
+            cmd += ["--model", model]
         if self.args.max_turns:
             cmd += ["--max-turns", str(self.args.max_turns)]
         if self.args.max_budget_usd:
@@ -570,6 +605,10 @@ Files changed:
                            "readiness report lists an unresolved BLOCKER, stop and report BLOCKED.")
         if step == 3:
             context.append("Earlier reports for this phase: " + ", ".join(f"{k}: {v}" for k, v in reports.items()))
+            if ps.get("test_attempts", 1) > 1:
+                context.append("This is a RE-TEST after a fix. Don't redo the whole step: run the full test suite once "
+                               "(quietly), re-check only the items that failed in the previous test report, and copy "
+                               "the unchanged rows from that report into your tables. Don't repeat diagram walk-throughs.")
         return "\n".join(context) + (("\n" + extra) if extra else "") + "\n\n---\n\n" + body
 
     def fix_prompt(self, n: int, ps: dict, attempt: int, test_report: str) -> str:
@@ -577,7 +616,8 @@ Files changed:
         return (f"Phase {n} - {PHASES[n][2]}. Step: FIX attempt {attempt}. Git branch: {ps['branch']}.\n\n"
                 f"The latest test & verify report is at {rel}. Read it and fix every failure it lists.\n"
                 "- Fix the code, not the tests, unless a test is genuinely wrong; explain every test you change.\n"
-                "- Re-run the failing tests yourself before finishing and report their results.\n"
+                "- Read only the failures in that report, then the code they point to. Don't re-explore the repo.\n"
+                "- Re-run just the failing tests (`pytest -q --tb=short --lf`, or the specific test IDs) before finishing.\n"
                 "- Do not tick anything in docs/BUILD_PLAN.md; the next test step decides that.\n"
                 "- List each root cause and fix under ISSUES so it is captured in the build log.")
 
@@ -586,9 +626,11 @@ Files changed:
         phase_dir = f"{LOG_DIR_NAME}/phase-{n:02d}"
         return (f"Phase {n} - {title} has finished. Git branch: {ps['branch']} (based on {ps['base']}).\n\n"
                 f"Write docs/build-log/phase-{n:02d}-{slug.split('-', 2)[-1]}.md: a factual record of this phase "
-                f"for the stage two report. Sources: the files in {phase_dir}/ (*.prompt.md = prompts sent, "
-                f"*.md = final reports, *.actions.md = every tool call and error), the phase section of "
-                f"{LOG_DIR_NAME}/RUN_LOG.md, and `git log --stat {ps['base']}..HEAD`.\n\n"
+                f"for the stage two report. Sources, in this order: the phase section of {LOG_DIR_NAME}/RUN_LOG.md, "
+                f"the final reports in {phase_dir}/ (the *.md files that are NOT *.prompt.md or *.actions.md), "
+                f"and `git log --stat {ps['base']}..HEAD`. Only open an *.actions.md file (grep it for "
+                f"'ERROR') if you need detail on a specific error. Never read *.jsonl or *.prompt.md files; "
+                f"just link the prompt files.\n\n"
                 "Sections:\n"
                 "1. Overview (goal, outcome, final status)\n"
                 "2. Branch and commits (hash + message)\n"
@@ -601,7 +643,8 @@ Files changed:
                 "9. AI assistance (each prompt used, by name, with a one-line note on how the output was "
                 "checked or changed; link the prompt files)\n"
                 "10. Outstanding issues and follow-ups\n\n"
-                "Only include what the logs and git history show. Don't change any other files.")
+                "Only include what the logs and git history show. Aim for 600-1000 words plus tables. "
+                "Don't change any other files.")
 
     # ---------- main loop ----------
 
@@ -783,7 +826,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--review", action="store_true", help="pause after each readiness check so you can review it")
     p.add_argument("--max-fix-attempts", type=int, default=2, help="automatic fix/re-test rounds (default 2)")
     p.add_argument("--step-timeout", type=int, default=90, help="minutes before a session is stopped (default 90)")
-    p.add_argument("--model", help="model alias or name for every session, e.g. opus or sonnet")
+    p.add_argument("--model", help="use this model for EVERY step (overrides STEP_MODELS), e.g. opus or sonnet")
     p.add_argument("--max-turns", type=int, help="max agentic turns per session")
     p.add_argument("--max-budget-usd", type=float, help="spend cap per session")
     p.add_argument("--ntfy", metavar="TOPIC", help="also push alerts to your phone via ntfy.sh/<TOPIC>")

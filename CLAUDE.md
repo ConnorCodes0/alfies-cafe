@@ -2,20 +2,21 @@
 
 QR-code table ordering web app for a single café: customers browse the menu, manage a basket and pay by card. Paid orders go to the café's existing POS system. A manager-only admin area manages menu items.
 
-- Design spec (requirements, UML, ERD, data dictionary): `docs/stage-one-design-spec.md`
+- **Requirements for building: `docs/REQUIREMENTS.md`** (every FR, NFR, UC, client answer and the data dictionary, condensed). The full design spec `docs/stage-one-design-spec.md` is the submitted report, about 4× larger: don't read it in full.
 - Implementation report (in progress): `docs/stage-two-implementation-report.md`
 - Build plan / progress tracker: `docs/BUILD_PLAN.md`
 - Per-phase prompts (readiness check → implement → test): `docs/PHASE_PROMPTS.md`
+- Automated phase runner (branches, fresh sessions, logs, alerts): `scripts/run_phases.py`, see `docs/RUNNING_PHASES.md`. When run by it, don't run git commands that change the repo; the script commits.
 - **Design diagrams (source of truth):** `docs/diagrams/*.mmd` — class diagram `06`, ERD `10`, checkout/payment/POS sequence `08`. If these differ from the images in the stage one spec, the `.mmd` files win.
 
-Requirement IDs used in code comments, tests and commits: `FR1`–`FR20`, `NFR1`–`NFR12`, `UC-1`–`UC-15` (see the stage one spec).
+Requirement IDs used in code comments, tests and commits: `FR1`–`FR20`, `NFR1`–`NFR12`, `UC-1`–`UC-15` (see `docs/REQUIREMENTS.md`).
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
 | Frontend (presentation) | TypeScript + React, built with Vite. Mobile-first, responsive |
-| Backend (business logic) | Python 3, FastAPI |
+| Backend (business logic) | Python 3, web framework **TBD** (FastAPI assumed below — update if different) |
 | Database (data) | PostgreSQL, run locally in Docker |
 | Payments | Stripe (official Python library), test mode only during development |
 | Tests | pytest (backend), Vitest + React Testing Library (frontend, assumed) |
@@ -42,42 +43,43 @@ Architecture is a 3-layer client–server design. Keep these layers separate:
 
 ## Commands
 
-Layout: `backend/` (`app/api`, `app/services`, `app/data`, `app/models`, `app/integrations`), `frontend/`, and `docker-compose.yml` at the root. Use Python 3.12.
+> Assumed layout: `backend/`, `frontend/`, `docker-compose.yml` at the root. Fix these to match the repo once confirmed.
 
 ```bash
-# Databases (from the repo root; Docker Desktop must be running)
-docker compose up -d --wait             # start dev (port 5432) and test (port 5433) Postgres
+# Database
+docker compose up -d db                 # start Postgres
 docker compose down                     # stop
 
-# Backend setup (from backend/, once)
-py -3.12 -m venv .venv                 # Windows. macOS/Linux: python3.12 -m venv .venv
-.venv\Scripts\Activate.ps1              # PowerShell. macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env                    # then set SECRET_KEY
-
-# Backend (from backend/, with the venv active)
-alembic upgrade head                    # apply migrations to DATABASE_URL (alembic downgrade base to undo)
-python -m app.data.seed                 # sample data; needs SEED_MANAGER_PASSWORD in .env
-uvicorn app.main:app --reload           # dev server; health check at /health
-pytest                                  # all tests (needs the test database)
-pytest -k health                        # tests matching a name, e.g. fr14 once it exists
-ruff check .
-ruff format .
+# Backend (from backend/)
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload           # dev server
+pytest                                  # all tests
+pytest -k fr14                          # tests for one requirement
+ruff check . && ruff format .
 
 # Frontend (from frontend/)
 npm install
 npm run dev                             # Vite dev server
-npm run build                           # type-check and production build
-npm test                                # Vitest, one run
-npm run test:watch                      # Vitest, watch mode
+npm run build                           # production build
+npm test                                # Vitest
 npm run lint
 
-# Diagrams (from the repo root; downloads mermaid-cli on first use)
-npx -y @mermaid-js/mermaid-cli -i docs/diagrams/<file>.mmd -o <file>.svg
+# Phase runner
+python scripts/run_phases.py --dry-run            # show plan
+python scripts/run_phases.py                      # run phases 1-9
+python scripts/run_phases.py --resume             # continue after a stop
+
+# Diagrams
+mmdc -i docs/diagrams/<file>.mmd -o /tmp/<file>.svg   # render/validate a diagram
 ```
 
 Use a current LTS release of Node.js. An older Node version caused the React/Vite setup errors seen in Step 0.
 
-## Known gaps (don't guess — check BUILD_PLAN.md "Open questions")
+## Working efficiently
 
-UI design isn't done yet and the POS system's API is unknown. Phase 1 settled the `payment_status` values and added an `item_rating` table, but those decisions are marked "(auto-decided by orchestrator, review)" in BUILD_PLAN.md and still need a human to confirm them.
+- Don't guess at gaps: decisions live in the Open questions table in `docs/BUILD_PLAN.md`.
+- Read only what the task needs: the relevant `BUILD_PLAN.md` phase, the relevant `REQUIREMENTS.md` rows and the relevant `.mmd` diagram. Use Grep/Glob to find code before opening files, and read line ranges of big files.
+- Don't open images, `build-logs/*.jsonl` or the full design spec.
+- Keep output small: `pytest -q --tb=short`, `--lf` to re-run failures, and `| tail -n 40` for long logs.
+- Simple commands: one per call, relative paths from the repo root, no `VAR=x cmd` prefixes (use `.env`), no `cd` combined with git.
